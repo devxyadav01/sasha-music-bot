@@ -1,0 +1,35 @@
+{
+  "name": "sasha-music-bot",
+  "version": "1.0.0",
+  "description": "Sasha — Aesthetic, high-precision Discord music bot with Lavalink v4, live synced lyrics, DSP filters, playlists, analytics, and a real-time web dashboard.",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "start:prod": "npm run build && node dist/index.js",
+    "start:sharded": "node dist/shard.js",
+    "dev": "tsx watch src/index.ts",
+    "deploy-commands": "node dist/deploy-commands.js",
+    "deploy-commands:dev": "tsx src/deploy-commands.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "shoukaku": "^4.3.0",
+    "sql.js": "^1.13.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/sql.js": "^1.4.9",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

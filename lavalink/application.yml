@@ -1,0 +1,125 @@
+# ─────────────────────────────────────────────────────────────
+#  ✦ Sasha — Lavalink v4 Audio Engine Configuration
+#  Requires Java 17+ (Temurin 25 works great!)
+# ─────────────────────────────────────────────────────────────
+server:
+  port: 2333
+  address: 127.0.0.1
+  http2:
+    enabled: false
+
+lavalink:
+  plugins:
+    - dependency: "dev.lavalink.youtube:youtube-plugin:1.18.2"
+      repository: "https://maven.lavalink.dev/releases"
+    - dependency: "com.github.topi314.lavasrc:lavasrc-plugin:4.8.3"
+      repository: "https://maven.lavalink.dev/releases"
+    - dependency: "com.github.topi314.sponsorblock:sponsorblock-plugin:3.0.1"
+      repository: "https://maven.lavalink.dev/releases"
+  pluginsDir: "./plugins"
+  server:
+    password: "sasha-secret-pass"
+    sources:
+      youtube: false # Handled by dev.lavalink.youtube:youtube-plugin above
+      bandcamp: true
+      soundcloud: true
+      twitch: true
+      vimeo: true
+      nico: true
+      http: true
+      local: false
+    filters:
+      volume: true
+      equalizer: true
+      karaoke: true
+      timescale: true
+      tremolo: true
+      vibrato: true
+      distortion: true
+      rotation: true
+      channelMix: true
+      lowPass: true
+    nonAllocatingFrameBuffer: false
+    bufferDurationMs: 400
+    frameBufferDurationMs: 5000
+    opusEncodingQuality: 10
+    resamplingQuality: HIGH
+    trackStuckThresholdMs: 10000
+    useSeekGhosting: true
+    youtubePlaylistLoadLimit: 100
+    playerUpdateInterval: 5
+    youtubeSearchEnabled: true
+    soundcloudSearchEnabled: true
+    gc-warnings: true
+
+plugins:
+  youtube:
+    enabled: true
+    allowSearch: true
+    allowDirectVideoIds: true
+    allowDirectPlaylistIds: true
+    clients:
+      - MUSIC
+      - ANDROID_MUSIC
+      - WEB
+      - WEBEMBEDDED
+      - TVHTML5EMBEDDED
+
+  lavasrc:
+    providers:
+      - "ytmsearch:\"%ISRC%\""
+      - "ytmsearch:%QUERY%"
+      - "ytsearch:%QUERY%"
+      - "scsearch:%QUERY%"
+    sources:
+      spotify: true
+      applemusic: false # Set true after adding mediaAPIToken below
+      deezer: false     # Set true after adding masterDecryptionKey below
+      yandexmusic: false
+      flowerytts: false
+      youtube: true
+      vkmusic: false
+      tidal: false      # Set true after adding Tidal token if desired
+    # Optional: Add your own Spotify API credentials for full Spotify playlists/albums/ISRC
+    # https://developer.spotify.com/dashboard
+    spotify:
+      clientId: ""
+      clientSecret: ""
+      countryCode: "US"
+      playlistLoadLimit: 6
+      albumLoadLimit: 6
+      artistLoadLimit: 6
+      preferAnonymousToken: true
+    applemusic:
+      countryCode: "US"
+      mediaAPIToken: ""
+    deezer:
+      masterDecryptionKey: ""
+
+metrics:
+  prometheus:
+    enabled: false
+    endpoint: /metrics
+
+sentry:
+  dsn: ""
+  environment: ""
+
+logging:
+  file:
+    path: ./logs/
+  level:
+    root: INFO
+    lavalink: INFO
+    dev.lavalink.youtube: INFO
+  request:
+    enabled: true
+    includeClientInfo: true
+    includeHeaders: false
+    includeQueryString: true
+    includePayload: true
+    maxPayloadLength: 10000
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      max-history: 7

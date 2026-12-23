@@ -1,0 +1,37 @@
+services:
+  lavalink:
+    build: ./lavalink
+    container_name: sasha-lavalink
+    restart: unless-stopped
+    environment:
+      - _JAVA_OPTIONS=-Xmx1G
+      - SERVER_ADDRESS=0.0.0.0
+    ports:
+      - "2333:2333"
+    volumes:
+      - ./lavalink/application.yml:/opt/Lavalink/application.yml:ro
+    networks:
+      - sasha
+
+  sasha:
+    build: .
+    container_name: sasha-bot
+    restart: unless-stopped
+    depends_on:
+      - lavalink
+    env_file:
+      - .env
+    environment:
+      - DASHBOARD_HOST=0.0.0.0
+      - DASHBOARD_PORT=3000
+      - LAVALINK_NODES=[{"name":"sasha-lavalink","url":"lavalink:2333","auth":"sasha-secret-pass","secure":false}]
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+    networks:
+      - sasha
+
+networks:
+  sasha:
+    driver: bridge

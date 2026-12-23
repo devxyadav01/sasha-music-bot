@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>✦ Sasha — Studio Controller</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+    <div id="ambient-bg" class="ambient-bg"></div>
+
+    <div class="shell">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-mark">✦</span>
+                <div>
+                    <div class="brand-name">Sasha</div>
+                    <div class="brand-sub">nocturne audio</div>
+                </div>
+            </div>
+
+            <div class="section-label">SERVERS</div>
+            <div id="guild-list" class="guild-list">
+                <div class="empty-muted">Loading servers…</div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div id="node-status" class="node-pill">
+                    <span class="dot"></span>
+                    <span>Connecting…</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main">
+            <header class="topbar">
+                <form id="search-form" class="search-wrap" autocomplete="off">
+                    <span class="search-icon">⌕</span>
+                    <input id="search-input" type="text" placeholder="Search a track or paste YouTube, Spotify, SoundCloud link…" />
+                    <button type="submit" class="btn-soft">Queue</button>
+                </form>
+
+                <nav class="tabs">
+                    <button class="tab active" data-tab="studio">Studio</button>
+                    <button class="tab" data-tab="dsp">Audio DSP</button>
+                    <button class="tab" data-tab="insights">Insights</button>
+                    <button class="tab" data-tab="settings">Settings</button>
+                </nav>
+            </header>
+
+            <!-- Studio Tab -->
+            <section id="tab-studio" class="tab-panel active">
+                <div class="studio-grid">
+                    <!-- Hero Player Card -->
+                    <div class="card hero-card">
+                        <div class="hero-top">
+                            <div class="art-wrap">
+                                <img id="track-art" src="" alt="" class="art hidden" />
+                                <div id="art-placeholder" class="art-placeholder">✦</div>
+                            </div>
+                            <div class="track-meta">
+                                <div id="player-state" class="eyebrow">◌ IDLE</div>
+                                <h1 id="track-title" class="track-title">Nothing playing</h1>
+                                <div id="track-artist" class="track-artist">Select a server and queue a track</div>
+                                <div id="track-chips" class="chips"></div>
+                            </div>
+                        </div>
+
+                        <div class="timeline">
+                            <span id="time-current" class="mono">0:00</span>
+                            <div id="progress-bar" class="progress">
+                                <div id="progress-fill" class="progress-fill"></div>
+                            </div>
+                            <span id="time-total" class="mono">0:00</span>
+                        </div>
+
+                        <div class="transport">
+                            <div class="transport-left">
+                                <button id="btn-shuffle" class="icon-btn" title="Shuffle">⇄</button>
+                                <button id="btn-prev" class="icon-btn" title="Previous">‹‹</button>
+                                <button id="btn-toggle" class="play-btn" title="Play / Pause">▸</button>
+                                <button id="btn-next" class="icon-btn" title="Skip">››</button>
+                                <button id="btn-loop" class="icon-btn" title="Cycle Loop">⟲</button>
+                                <button id="btn-autoplay" class="icon-btn" title="Autoplay">∞</button>
+                                <button id="btn-stop" class="icon-btn danger" title="Stop">▪</button>
+                            </div>
+                            <div class="volume-wrap">
+                                <span class="vol-glyph">◖</span>
+                                <input id="volume-slider" type="range" min="0" max="200" value="80" />
+                                <span id="volume-label" class="mono">80%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Synced Lyrics Card -->
+                    <div class="card lyrics-card">
+                        <div class="card-header">
+                            <span>¶  Synced Lyrics</span>
+                            <span id="lyrics-source" class="muted mono">lrclib</span>
+                        </div>
+                        <div id="lyrics-body" class="lyrics-body">
+                            <div class="empty-muted">Lyrics appear here automatically when a track plays.</div>
+                        </div>
+                    </div>
+
+                    <!-- Drag & Drop Queue Card -->
+                    <div class="card queue-card">
+                        <div class="card-header">
+                            <span>≡  Up Next  <span id="queue-count" class="badge">0</span></span>
+                            <div class="queue-actions">
+                                <button id="btn-fair" class="mini-btn">Fair</button>
+                                <button id="btn-dedupe" class="mini-btn">Dedupe</button>
+                                <button id="btn-clear" class="mini-btn">Clear</button>
+                            </div>
+                        </div>
+                        <div id="queue-list" class="queue-list">
+                            <div class="empty-muted">Queue is empty. Drag items to reorder once added.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Audio DSP Tab -->
+            <section id="tab-dsp" class="tab-panel">
+                <div class="card">
+                    <div class="card-header">
+                        <span>⊞  DSP Filter Presets</span>
+                        <span id="active-filter-badge" class="badge">clear</span>
+                    </div>
+                    <div id="filter-grid" class="filter-grid"></div>
+                </div>
+
+                <div class="card sliders-card">
+                    <div class="slider-block">
+                        <div class="slider-head">
+                            <span>Playback Speed</span>
+                            <span id="speed-val" class="mono">1.00×</span>
+                        </div>
+                        <input id="speed-slider" type="range" min="0.5" max="2.0" step="0.05" value="1.0" />
+                    </div>
+                    <div class="slider-block">
+                        <div class="slider-head">
+                            <span>Audio Pitch</span>
+                            <span id="pitch-val" class="mono">1.00×</span>
+                        </div>
+                        <input id="pitch-slider" type="range" min="0.5" max="2.0" step="0.05" value="1.0" />
+                    </div>
+                </div>
+            </section>
+
+            <!-- Insights Tab -->
+            <section id="tab-insights" class="tab-panel">
+                <div class="kpi-row">
+                    <div class="card kpi">
+                        <div class="eyebrow">TOTAL PLAYS</div>
+                        <div id="stat-plays" class="kpi-val">0</div>
+                    </div>
+                    <div class="card kpi">
+                        <div class="eyebrow">LISTENING TIME</div>
+                        <div id="stat-hours" class="kpi-val">0.0h</div>
+                    </div>
+                    <div class="card kpi">
+                        <div class="eyebrow">UNIQUE TRACKS</div>
+                        <div id="stat-unique" class="kpi-val">0</div>
+                    </div>
+                </div>
+
+                <div class="insights-grid">
+                    <div class="card">
+                        <div class="card-header"><span>♪  Top Tracks</span></div>
+                        <div id="top-tracks" class="rank-list"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><span>✧  Top Listeners</span></div>
+                        <div id="top-listeners" class="rank-list"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Tab -->
+            <section id="tab-settings" class="tab-panel">
+                <div class="card settings-card">
+                    <div class="card-header"><span>⌘  Server Preferences</span></div>
+                    <div id="settings-grid" class="settings-grid"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+    <script src="/app.js"></script>
+</body>
+</html>

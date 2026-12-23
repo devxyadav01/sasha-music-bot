@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+.env
+lavalink/Lavalink.jar
+lavalink/plugins/
+lavalink/logs/
+*.log
+.DS_Store
+Thumbs.db

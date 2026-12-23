@@ -1,0 +1,11 @@
+node_modules
+dist
+data
+.env
+.git
+.gitignore
+lavalink
+scripts
+*.cmd
+*.log
+README.md
