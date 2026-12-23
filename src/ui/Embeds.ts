@@ -1,5 +1,5 @@
 import { EmbedBuilder } from 'discord.js';
-import { BRAND, COLORS, GLYPHS, divider, progressBar } from '../theme';
+import { BRAND, COLORS, GLYPHS, LINE, header, progressBar } from '../theme';
 import type { GuildPlayer } from '../audio/GuildPlayer';
 import type { LyricsResult, SashaTrack } from '../types';
 import { formatDuration, sourceLabel, truncate } from '../utils/format';
@@ -8,55 +8,65 @@ export function baseEmbed(color: number = COLORS.primary): EmbedBuilder {
     return new EmbedBuilder().setColor(color).setFooter({ text: BRAND.footer });
 }
 
-export function successEmbed(message: string, title?: string): EmbedBuilder {
-    const embed = baseEmbed(COLORS.sage).setDescription(`${GLYPHS.ok}  ${message}`);
-    if (title) embed.setAuthor({ name: `${GLYPHS.brand} ${title}` });
-    return embed;
+export function successEmbed(message: string, title = 'CONFIRMED'): EmbedBuilder {
+    return baseEmbed(COLORS.sage)
+        .setAuthor({ name: header(title) })
+        .setDescription(`${GLYPHS.ok}  ${message}`);
 }
 
-export function infoEmbed(message: string, title?: string): EmbedBuilder {
-    const embed = baseEmbed(COLORS.mist).setDescription(message);
-    if (title) embed.setAuthor({ name: `${GLYPHS.brand} ${title}` });
-    return embed;
+export function infoEmbed(message: string, title = 'OVERVIEW'): EmbedBuilder {
+    return baseEmbed(COLORS.mist)
+        .setAuthor({ name: header(title) })
+        .setDescription(message);
 }
 
-export function warnEmbed(message: string, title?: string): EmbedBuilder {
-    const embed = baseEmbed(COLORS.champagne).setDescription(`${GLYPHS.warn}  ${message}`);
-    if (title) embed.setAuthor({ name: `${GLYPHS.brand} ${title}` });
-    return embed;
+export function warnEmbed(message: string, title = 'NOTICE'): EmbedBuilder {
+    return baseEmbed(COLORS.champagne)
+        .setAuthor({ name: header(title) })
+        .setDescription(`${GLYPHS.warn}  ${message}`);
 }
 
-export function errorEmbed(message: string, title?: string): EmbedBuilder {
-    const embed = baseEmbed(COLORS.rose).setDescription(`${GLYPHS.err}  ${message}`);
-    if (title) embed.setAuthor({ name: `${GLYPHS.brand} ${title}` });
-    return embed;
+export function errorEmbed(message: string, title = 'ERROR'): EmbedBuilder {
+    return baseEmbed(COLORS.rose)
+        .setAuthor({ name: header(title) })
+        .setDescription(`${GLYPHS.err}  ${message}`);
 }
 
 export function trackAddedEmbed(track: SashaTrack, position: number, playNext = false): EmbedBuilder {
-    const link = track.uri ? `[${truncate(track.title, 60)}](${track.uri})` : truncate(track.title, 60);
-    const label = playNext ? 'QUEUED NEXT' : position === 0 ? 'PLAYING NOW' : `QUEUED  ${GLYPHS.dot}  #${position}`;
-    const embed = baseEmbed(COLORS.primary)
-        .setAuthor({ name: `${GLYPHS.brand} ${label}` })
-        .setDescription(
-            `**${link}**\n` +
-                `${GLYPHS.branch}  ${truncate(track.author, 42)}  ${GLYPHS.dot}  ` +
-                `${track.isStream ? 'live' : formatDuration(track.length)}  ${GLYPHS.dot}  ` +
-                `${sourceLabel(track.sourceName)}`
-        )
-        .setFooter({ text: `${BRAND.name}  ${GLYPHS.dot}  requested by ${track.requester.tag}` });
+    const link = track.uri
+        ? `**[${truncate(track.title, 54)}](${track.uri})**`
+        : `**${truncate(track.title, 54)}**`;
+
+    const badge = playNext ? 'NEXT IN QUEUE' : position === 0 ? 'NOW PLAYING' : 'QUEUED';
+    const dur = track.isStream ? 'live' : formatDuration(track.length);
+
+    const embed = baseEmbed(position === 0 ? COLORS.primary : COLORS.mist)
+        .setAuthor({ name: header(badge, sourceLabel(track.sourceName)) })
+        .setDescription(`${link}\n*${truncate(track.author, 48)}*\n${LINE}`)
+        .addFields(
+            { name: 'Position', value: position === 0 ? '`live`' : `\`#${String(position).padStart(2, '0')}\``, inline: true },
+            { name: 'Duration', value: `\`${dur}\``, inline: true },
+            { name: 'Requested', value: `\`${truncate(track.requester.tag, 16)}\``, inline: true }
+        );
 
     if (track.artworkUrl) embed.setThumbnail(track.artworkUrl);
     return embed;
 }
 
-export function playlistAddedEmbed(name: string, count: number, requesterTag: string, firstTrack?: SashaTrack): EmbedBuilder {
+export function playlistAddedEmbed(
+    name: string,
+    count: number,
+    requesterTag: string,
+    firstTrack?: SashaTrack
+): EmbedBuilder {
     const embed = baseEmbed(COLORS.sage)
-        .setAuthor({ name: `${GLYPHS.brand} PLAYLIST QUEUED` })
-        .setDescription(
-            `**${truncate(name, 60)}**\n` +
-                `${GLYPHS.branch}  ${count} track${count === 1 ? '' : 's'} added to the queue`
-        )
-        .setFooter({ text: `${BRAND.name}  ${GLYPHS.dot}  requested by ${requesterTag}` });
+        .setAuthor({ name: header('PLAYLIST QUEUED') })
+        .setDescription(`**${truncate(name, 56)}**\n${LINE}`)
+        .addFields(
+            { name: 'Tracks', value: `\`${count}\``, inline: true },
+            { name: 'Source', value: `\`${firstTrack ? sourceLabel(firstTrack.sourceName) : 'Library'}\``, inline: true },
+            { name: 'Requested', value: `\`${truncate(requesterTag, 16)}\``, inline: true }
+        );
 
     if (firstTrack?.artworkUrl) embed.setThumbnail(firstTrack.artworkUrl);
     return embed;
@@ -66,60 +76,69 @@ export function nowPlayingEmbed(player?: GuildPlayer | null, liked = false): Emb
     const track = player?.current;
     if (!player || !track) {
         return baseEmbed(COLORS.obsidian)
-            .setAuthor({ name: `${GLYPHS.brand} ${BRAND.name}  ${GLYPHS.dot}  IDLE` })
+            .setAuthor({ name: header(BRAND.name, 'IDLE') })
             .setDescription(
                 `${GLYPHS.idle}  Nothing is playing right now.\n` +
-                    `Use \`/play\` or drop a song title here to start listening.`
+                    `${LINE}\n` +
+                    `Use \`/play\` or drop a song title below to begin.`
             );
     }
 
     const pos = player.getPosition();
     const statusLabel = player.paused ? 'PAUSED' : 'NOW PLAYING';
     const loopLabel =
-        player.loop === 'track'
-            ? `${GLYPHS.loopTrack} track`
-            : player.loop === 'queue'
-              ? `${GLYPHS.loopQueue} queue`
-              : 'off';
+        player.loop === 'track' ? 'track' : player.loop === 'queue' ? 'queue' : 'off';
+    const filterLabel =
+        player.activeFilter === 'clear'
+            ? player.normalize
+                ? 'warm'
+                : 'pure'
+            : player.activeFilter;
 
     const titleLine = track.uri
-        ? `**[${truncate(track.title, 58)}](${track.uri})**`
-        : `**${truncate(track.title, 58)}**`;
+        ? `**[${truncate(track.title, 54)}](${track.uri})**`
+        : `**${truncate(track.title, 54)}**`;
 
-    const bar = progressBar(pos, track.length, 16);
+    const bar = progressBar(pos, track.length, 18);
     const timeLine = track.isStream
-        ? `\`${bar}\``
+        ? `\`LIVE\`  ${bar}  \`STREAM\``
         : `\`${formatDuration(pos)}\`  ${bar}  \`${formatDuration(track.length)}\``;
 
-    const metaParts = [
-        `${GLYPHS.sound} ${player.volume}%`,
-        `loop ${loopLabel}`,
+    const upNext = player.queue[0];
+    const upNextLine = upNext
+        ? `\n${GLYPHS.branch}  *next*  ${GLYPHS.dot}  ${truncate(upNext.title, 38)}  \`${upNext.isStream ? 'live' : formatDuration(upNext.length)}\``
+        : '';
+
+    const tags = [
         player.autoplay ? `${GLYPHS.autoplay} autoplay` : null,
         player.fairQueue ? `${GLYPHS.shuffle} fair` : null,
-        player.activeFilter !== 'clear' ? `${GLYPHS.filter} ${player.activeFilter}` : null,
         liked ? `${GLYPHS.heart} saved` : null,
     ].filter(Boolean);
 
-    const upNext = player.queue[0];
-    const nextLine = upNext
-        ? `\n\n${GLYPHS.dash} *up next*  ${GLYPHS.dot}  ${truncate(upNext.title, 44)} \`${upNext.isStream ? 'live' : formatDuration(upNext.length)}\``
-        : '';
+    const footerParts: string[] = [BRAND.footer];
+    if (tags.length > 0) footerParts.push(tags.join(`  ${GLYPHS.dot}  `));
 
     const embed = baseEmbed(player.paused ? COLORS.champagne : COLORS.primary)
-        .setAuthor({
-            name: `${GLYPHS.brand} ${statusLabel}  ${GLYPHS.dot}  ${sourceLabel(track.sourceName)}`,
-        })
+        .setAuthor({ name: header(statusLabel, sourceLabel(track.sourceName)) })
         .setDescription(
             `${titleLine}\n` +
-                `*${truncate(track.author, 50)}*\n\n` +
+                `*${truncate(track.author, 48)}*\n\n` +
                 `${timeLine}\n` +
-                `${divider(24)}\n` +
-                `${metaParts.join(`  ${GLYPHS.dot}  `)}` +
-                nextLine
+                `${LINE}`
         )
-        .setFooter({
-            text: `${BRAND.name}  ${GLYPHS.dot}  ${track.requester.tag}  ${GLYPHS.dot}  ${player.queue.length} in queue`,
-        });
+        .addFields(
+            { name: 'Volume', value: `\`${player.volume}%\``, inline: true },
+            { name: 'Loop', value: `\`${loopLabel}\``, inline: true },
+            { name: 'Queue', value: `\`${String(player.queue.length).padStart(2, '0')} track${player.queue.length === 1 ? '' : 's'}\``, inline: true },
+            { name: 'Audio', value: `\`${filterLabel}\``, inline: true },
+            { name: 'Node', value: `\`${truncate(player.nodeName ?? 'auto', 14)}\``, inline: true },
+            { name: 'Requested', value: `\`${truncate(track.requester.tag, 14)}\``, inline: true }
+        )
+        .setFooter({ text: footerParts.join(`   ${GLYPHS.pipe}   `) });
+
+    if (upNextLine) {
+        embed.addFields({ name: 'Up Next', value: upNextLine.trim(), inline: false });
+    }
 
     if (track.artworkUrl) {
         embed.setThumbnail(track.artworkUrl);
@@ -129,15 +148,20 @@ export function nowPlayingEmbed(player?: GuildPlayer | null, liked = false): Emb
 
 export function requestChannelBannerEmbed(): EmbedBuilder {
     return baseEmbed(COLORS.obsidian)
-        .setAuthor({ name: `${GLYPHS.brand} ${BRAND.name}  ${GLYPHS.dot}  SONG REQUESTS` })
+        .setAuthor({ name: header(BRAND.name, 'SONG REQUESTS') })
         .setDescription(
             `Drop a **song name**, **artist**, or **link** directly in this channel.\n` +
-                `${GLYPHS.branch}  Supports YouTube, Spotify, Apple Music, SoundCloud & streams.\n` +
-                `${GLYPHS.branch}  Use the controls below to pause, skip, loop, filter, or view lyrics.`
+                `${LINE}\n` +
+                `${GLYPHS.bullet}  YouTube Music  ${GLYPHS.dot}  YouTube  ${GLYPHS.dot}  Spotify  ${GLYPHS.dot}  SoundCloud\n` +
+                `${GLYPHS.bullet}  Zero commands needed — messages are queued and cleared cleanly.`
         );
 }
 
-export function queuePageEmbed(player: GuildPlayer, page: number, pageSize = 10): { embed: EmbedBuilder; totalPages: number } {
+export function queuePageEmbed(
+    player: GuildPlayer,
+    page: number,
+    pageSize = 10
+): { embed: EmbedBuilder; totalPages: number } {
     const total = player.queue.length;
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const safePage = Math.max(1, Math.min(page, totalPages));
@@ -145,31 +169,34 @@ export function queuePageEmbed(player: GuildPlayer, page: number, pageSize = 10)
     const slice = player.queue.slice(start, start + pageSize);
 
     const totalMs =
-        (player.current && !player.current.isStream ? Math.max(0, player.current.length - player.getPosition()) : 0) +
-        player.queue.reduce((sum, tr) => sum + (tr.isStream ? 0 : tr.length), 0);
+        (player.current && !player.current.isStream
+            ? Math.max(0, player.current.length - player.getPosition())
+            : 0) + player.queue.reduce((sum, tr) => sum + (tr.isStream ? 0 : tr.length), 0);
 
     const nowLine = player.current
-        ? `${GLYPHS.play}  **${truncate(player.current.title, 48)}** \`${player.current.isStream ? 'live' : formatDuration(player.current.length)}\`\n` +
-          `${GLYPHS.branch}  ${truncate(player.current.author, 36)} ${GLYPHS.dot} ${player.current.requester.tag}\n\n`
-        : `${GLYPHS.idle}  *Nothing playing right now*\n\n`;
+        ? `${GLYPHS.play}  **${truncate(player.current.title, 44)}**  \`${player.current.isStream ? 'live' : formatDuration(player.current.length)}\`\n` +
+          `${GLYPHS.branch}  *${truncate(player.current.author, 34)}*  ${GLYPHS.dot}  ${truncate(player.current.requester.tag, 16)}`
+        : `${GLYPHS.idle}  *Nothing playing right now*`;
 
     const list =
         slice.length > 0
             ? slice
                   .map((tr, idx) => {
                       const num = String(start + idx + 1).padStart(2, '0');
-                      const dur = tr.isStream ? 'live' : formatDuration(tr.length);
-                      return `\`${num}\`  ${truncate(tr.title, 44)}  ${GLYPHS.dot}  \`${dur}\`\n     *${truncate(tr.author, 30)}* ${GLYPHS.dot} ${tr.requester.tag}`;
+                      const dur = (tr.isStream ? 'live' : formatDuration(tr.length)).padStart(5, ' ');
+                      return `\`${num}\`  ${truncate(tr.title, 36)}  ${GLYPHS.dot}  \`${dur}\``;
                   })
                   .join('\n')
-            : `*${GLYPHS.idle}  Queue is empty — add tracks with \`/play\`.*`;
+            : `${GLYPHS.idle}  *Queue is empty — add tracks with \`/play\`.*`;
 
     const embed = baseEmbed(COLORS.mist)
-        .setAuthor({ name: `${GLYPHS.brand} QUEUE  ${GLYPHS.dot}  ${total} track${total === 1 ? '' : 's'}` })
-        .setDescription(`${nowLine}${divider(26)}\n${list}`)
-        .setFooter({
-            text: `page ${safePage}/${totalPages}  ${GLYPHS.dot}  ${formatDuration(totalMs)} remaining  ${GLYPHS.dot}  loop ${player.loop}`,
-        });
+        .setAuthor({ name: header('QUEUE', `${total} TRACK${total === 1 ? '' : 'S'}`) })
+        .setDescription(`${nowLine}\n${LINE}\n${list}`)
+        .addFields(
+            { name: 'Page', value: `\`${safePage} / ${totalPages}\``, inline: true },
+            { name: 'Remaining', value: `\`${formatDuration(totalMs)}\``, inline: true },
+            { name: 'Loop', value: `\`${player.loop}\``, inline: true }
+        );
 
     if (player.current?.artworkUrl) embed.setThumbnail(player.current.artworkUrl);
     return { embed, totalPages };
@@ -177,11 +204,10 @@ export function queuePageEmbed(player: GuildPlayer, page: number, pageSize = 10)
 
 export function syncedLyricsEmbed(lyrics: LyricsResult, positionMs: number): EmbedBuilder {
     if (!lyrics.synced || lyrics.lines.length === 0) {
-        const preview = truncate(lyrics.plain, 3400);
         return baseEmbed(COLORS.mist)
-            .setAuthor({ name: `${GLYPHS.brand} LYRICS  ${GLYPHS.dot}  ${truncate(lyrics.trackName, 40)}` })
-            .setDescription(`*${truncate(lyrics.artistName, 40)}*\n\n${preview}`)
-            .setFooter({ text: `${BRAND.name}  ${GLYPHS.dot}  plain lyrics via lrclib` });
+            .setAuthor({ name: header('LYRICS', truncate(lyrics.trackName, 30)) })
+            .setDescription(`*${truncate(lyrics.artistName, 44)}*\n${LINE}\n${truncate(lyrics.plain, 3200)}`)
+            .setFooter({ text: `${BRAND.footer}   ${GLYPHS.pipe}   plain · lrclib` });
     }
 
     let activeIdx = 0;
@@ -196,16 +222,16 @@ export function syncedLyricsEmbed(lyrics: LyricsResult, positionMs: number): Emb
         .slice(from, to)
         .map((line, offset) => {
             const idx = from + offset;
-            const text = line.text || '· · ·';
+            const text = line.text || '·  ·  ·';
             if (idx === activeIdx) return `${GLYPHS.play}  **${text}**`;
-            return `   *${text}*`;
+            return `　  *${text}*`;
         })
         .join('\n');
 
     return baseEmbed(COLORS.primary)
-        .setAuthor({ name: `${GLYPHS.brand} SYNCED LYRICS  ${GLYPHS.dot}  ${truncate(lyrics.trackName, 36)}` })
-        .setDescription(`*${truncate(lyrics.artistName, 42)}*\n${divider(22)}\n${rendered}`)
+        .setAuthor({ name: header('SYNCED LYRICS', truncate(lyrics.trackName, 28)) })
+        .setDescription(`*${truncate(lyrics.artistName, 44)}*\n${LINE}\n${rendered}\n${LINE}`)
         .setFooter({
-            text: `${BRAND.name}  ${GLYPHS.dot}  ${formatDuration(positionMs)}  ${GLYPHS.dot}  lrclib`,
+            text: `${BRAND.footer}   ${GLYPHS.pipe}   ${formatDuration(positionMs)} · lrclib`,
         });
 }

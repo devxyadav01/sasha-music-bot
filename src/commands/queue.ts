@@ -240,7 +240,7 @@ export const queueCommands: SlashCommand[] = [
                 .slice(0, 12)
                 .map(
                     (tr, i) =>
-                        `\`${String(i + 1).padStart(2, '0')}\`  ${truncate(tr.title, 44)}  ${GLYPHS.dot}  \`${tr.isStream ? 'live' : formatDuration(tr.length)}\``
+                        `\`${String(i + 1).padStart(2, '0')}\`  ${truncate(tr.title, 38)}  ${GLYPHS.dot}  \`${(tr.isStream ? 'live' : formatDuration(tr.length)).padStart(5, ' ')}\``
                 )
                 .join('\n');
             await interaction.reply({ embeds: [infoEmbed(lines, 'RECENT HISTORY')], ephemeral: true });

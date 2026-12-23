@@ -13,16 +13,16 @@ const makeEq = (gains: number[]) =>
 export const FILTER_PRESETS: Record<string, FilterPreset> = {
     clear: {
         id: 'clear',
-        label: 'Pure / Off',
-        description: 'Reset all audio DSP filters',
+        label: 'Studio Pure',
+        description: 'Bit-exact passthrough with zero DSP coloring',
         filters: {},
     },
     normalize: {
         id: 'normalize',
-        label: 'Normalize',
-        description: 'Gentle dynamic leveling for consistent volume',
+        label: 'Warm Balance',
+        description: 'Optional subtle warmth leveling (uses DSP)',
         filters: {
-            equalizer: makeEq([0.05, 0.04, 0.02, 0, -0.02, -0.02, 0, 0.02, 0.03, 0.03, 0.02, 0, -0.02, -0.03, -0.04]),
+            equalizer: makeEq([0.04, 0.03, 0.01, 0, -0.01, -0.01, 0, 0.01, 0.02, 0.02, 0.01, 0, -0.01, -0.02, -0.02]),
         },
     },
     bassboost: {
@@ -138,6 +138,21 @@ export const FILTER_LIST: FilterPreset[] = Object.values(FILTER_PRESETS);
 
 export function getFilterPreset(id: string): FilterPreset | undefined {
     return FILTER_PRESETS[id.toLowerCase()];
+}
+
+export function needsFilterPipeline(
+    presetId: string,
+    speed: number,
+    pitch: number,
+    normalize: boolean,
+    customEq?: number[] | null
+): boolean {
+    if (customEq && customEq.length > 0) return true;
+    if (normalize) return true;
+    if (presetId && presetId.toLowerCase() !== 'clear') return true;
+    if (Math.abs(speed - 1.0) > 0.01) return true;
+    if (Math.abs(pitch - 1.0) > 0.01) return true;
+    return false;
 }
 
 export function mergeFilters(

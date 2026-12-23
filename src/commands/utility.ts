@@ -306,23 +306,29 @@ export const utilityCommands: SlashCommand[] = [
 
             if (sub === 'view') {
                 const s = client.db.getSettings(guildId);
-                const body = [
-                    `DJ Role ${GLYPHS.dot} ${s.djRoleId ? `<@&${s.djRoleId}>` : '*everyone*'}`,
-                    `Request Channel ${GLYPHS.dot} ${s.requestChannelId ? `<#${s.requestChannelId}>` : '*unset*'}`,
-                    `24/7 Mode ${GLYPHS.dot} **${s.twentyFourSeven ? 'on' : 'off'}**`,
-                    `Locale / Prefix ${GLYPHS.dot} \`${s.locale}\` · \`${s.prefix}\``,
-                    `Default Volume ${GLYPHS.dot} **${s.volume}%**`,
-                    divider(24),
-                    `Autoplay ${GLYPHS.dot} **${s.autoplay ? 'on' : 'off'}**  ${GLYPHS.pipe}  Fair Queue ${GLYPHS.dot} **${s.fairQueue ? 'on' : 'off'}**`,
-                    `Normalize ${GLYPHS.dot} **${s.normalize ? 'on' : 'off'}**  ${GLYPHS.pipe}  Crossfade ${GLYPHS.dot} **${s.crossfade ? 'on' : 'off'}**`,
-                    `SponsorBlock ${GLYPHS.dot} **${s.sponsorBlock ? 'on' : 'off'}**  ${GLYPHS.pipe}  Block Explicit ${GLYPHS.dot} **${s.blockExplicit ? 'on' : 'off'}**`,
-                    `Clean Messages ${GLYPHS.dot} **${s.cleanMessages ? 'on' : 'off'}**  ${GLYPHS.pipe}  Announce ${GLYPHS.dot} **${s.announceTracks ? 'on' : 'off'}**`,
-                    divider(24),
-                    `Max Track ${GLYPHS.dot} \`${s.maxTrackMinutes}m\`  ${GLYPHS.pipe}  Max Queue ${GLYPHS.dot} \`${s.maxQueueSize}\``,
-                    `Idle Leave ${GLYPHS.dot} \`${s.idleTimeoutSeconds}s\`  ${GLYPHS.pipe}  Vote Skip ${GLYPHS.dot} \`${Math.round(s.voteSkipRatio * 100)}%\``,
-                    `Blacklist ${GLYPHS.dot} ${s.blacklistTerms.length ? s.blacklistTerms.map((x) => `\`${x}\``).join(', ') : '*none*'}`,
-                ].join('\n');
-                await interaction.reply({ embeds: [infoEmbed(body, 'SERVER CONFIGURATION')], ephemeral: true });
+                const embed = infoEmbed(divider(), 'SERVER CONFIGURATION').addFields(
+                    { name: 'DJ Role', value: s.djRoleId ? `<@&${s.djRoleId}>` : '`everyone`', inline: true },
+                    { name: 'Request Ch.', value: s.requestChannelId ? `<#${s.requestChannelId}>` : '`unset`', inline: true },
+                    { name: '24/7 Mode', value: `\`${s.twentyFourSeven ? 'on' : 'off'}\``, inline: true },
+                    { name: 'Volume', value: `\`${s.volume}%\``, inline: true },
+                    { name: 'Locale', value: `\`${s.locale}\``, inline: true },
+                    { name: 'Prefix', value: `\`${s.prefix}\``, inline: true },
+                    { name: 'Autoplay', value: `\`${s.autoplay ? 'on' : 'off'}\``, inline: true },
+                    { name: 'Fair Queue', value: `\`${s.fairQueue ? 'on' : 'off'}\``, inline: true },
+                    { name: 'Crossfade', value: `\`${s.crossfade ? 'on' : 'off'}\``, inline: true },
+                    { name: 'Warm Level', value: `\`${s.normalize ? 'on' : 'off'}\``, inline: true },
+                    { name: 'SponsorBlock', value: `\`${s.sponsorBlock ? 'on' : 'off'}\``, inline: true },
+                    { name: 'Clean UI', value: `\`${s.cleanMessages ? 'on' : 'off'}\``, inline: true },
+                    { name: 'Max Track', value: `\`${s.maxTrackMinutes}m\``, inline: true },
+                    { name: 'Max Queue', value: `\`${s.maxQueueSize}\``, inline: true },
+                    { name: 'Vote Skip', value: `\`${Math.round(s.voteSkipRatio * 100)}%\``, inline: true },
+                    {
+                        name: 'Blacklist',
+                        value: s.blacklistTerms.length ? s.blacklistTerms.map((x) => `\`${x}\``).join('  ') : '`none`',
+                        inline: false,
+                    }
+                );
+                await interaction.reply({ embeds: [embed], ephemeral: true });
             }
         },
     },
@@ -335,15 +341,29 @@ export const utilityCommands: SlashCommand[] = [
                 await interaction.reply({ embeds: [warnEmbed('No Lavalink nodes are configured or connected.')], ephemeral: true });
                 return;
             }
-            const lines = nodes.map((n) => {
+            const embed = infoEmbed(divider(), 'AUDIO NODES');
+            for (const n of nodes) {
                 const stats = n.stats;
                 const players = stats?.playingPlayers ?? 0;
                 const memMb = stats ? Math.round(stats.memory.used / 1024 / 1024) : 0;
-                const cpu = stats ? (stats.cpu.lavalinkLoad * 100).toFixed(1) : '0.0';
-                const status = n.state === 2 ? `${GLYPHS.ok} online` : `${GLYPHS.warn} connecting`;
-                return `${GLYPHS.node}  **${n.name}**  ${GLYPHS.dot}  ${status}\n${GLYPHS.branch}  players \`${players}\`  ${GLYPHS.dot}  ram \`${memMb} MB\`  ${GLYPHS.dot}  cpu \`${cpu}%\``;
-            });
-            await interaction.reply({ embeds: [infoEmbed(lines.join('\n\n'), 'AUDIO NODES')], ephemeral: true });
+                const cpu = stats ? (stats.cpu.systemLoad * 100).toFixed(1) : '0.0';
+                const deficit = stats?.frameStats?.deficit ?? 0;
+                const nulled = stats?.frameStats?.nulled ?? 0;
+                const quality =
+                    n.state !== 2
+                        ? 'connecting'
+                        : deficit > 100 || nulled > 50
+                          ? 'congested'
+                          : deficit > 15 || nulled > 10
+                            ? 'good'
+                            : 'pristine';
+                embed.addFields(
+                    { name: `${GLYPHS.node}  ${n.name}`, value: `\`${n.state === 2 ? 'online' : 'pending'}\``, inline: true },
+                    { name: 'Load', value: `\`${players}p · ${cpu}% · ${memMb}MB\``, inline: true },
+                    { name: 'Audio', value: `\`${quality}\``, inline: true }
+                );
+            }
+            await interaction.reply({ embeds: [embed], ephemeral: true });
         },
     },
     {
@@ -356,18 +376,16 @@ export const utilityCommands: SlashCommand[] = [
                 ephemeral: true,
             });
             const rtt = sent.createdTimestamp - interaction.createdTimestamp;
-            const dash = config.dashboard.enabled
-                ? `http://${config.dashboard.host}:${config.dashboard.port}`
-                : 'disabled';
-            await interaction.editReply({
-                embeds: [
-                    infoEmbed(
-                        `${GLYPHS.spark}  Gateway \`${client.ws.ping}ms\`  ${GLYPHS.dot}  Round-trip \`${rtt}ms\`\n` +
-                            `${GLYPHS.dashboard}  Active players \`${client.players.all().length}\`  ${GLYPHS.dot}  Dashboard \`${dash}\``,
-                        'STATUS'
-                    ),
-                ],
-            });
+            const dash = config.dashboard.enabled ? 'online' : 'off';
+            const embed = infoEmbed(divider(), 'STATUS').addFields(
+                { name: 'Gateway', value: `\`${client.ws.ping} ms\``, inline: true },
+                { name: 'Round-Trip', value: `\`${rtt} ms\``, inline: true },
+                { name: 'Players', value: `\`${client.players.all().length}\``, inline: true },
+                { name: 'Nodes', value: `\`${client.shoukaku.nodes.size}\``, inline: true },
+                { name: 'Audio Path', value: '`studio pure`', inline: true },
+                { name: 'Dashboard', value: `\`${dash}\``, inline: true }
+            );
+            await interaction.editReply({ embeds: [embed] });
         },
     },
     {
@@ -386,9 +404,8 @@ export const utilityCommands: SlashCommand[] = [
 
             const row = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu);
             const overview =
-                `**Sasha** is a high-precision Discord music experience with multi-source fallback, ` +
-                `live synced lyrics, real-time DSP filters, playlists, analytics, and a companion web dashboard.\n\n` +
-                `${divider(26)}\n` +
+                `**Sasha** — minimalist, studio-grade music inside Discord.\n` +
+                `${divider()}\n` +
                 `${HELP_SECTIONS.playback.body}`;
 
             const msg = await interaction.reply({

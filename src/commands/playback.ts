@@ -213,7 +213,7 @@ export const playbackCommands: SlashCommand[] = [
             const listing = picks
                 .map(
                     (tr, i) =>
-                        `\`0${i + 1}\`  **${truncate(tr.title, 44)}**  ${GLYPHS.dot}  \`${tr.isStream ? 'live' : formatDuration(tr.length)}\`\n     *${truncate(tr.author, 36)}*`
+                        `\`0${i + 1}\`  ${truncate(tr.title, 38)}  ${GLYPHS.dot}  \`${(tr.isStream ? 'live' : formatDuration(tr.length)).padStart(5, ' ')}\``
                 )
                 .join('\n');
 

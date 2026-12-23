@@ -67,7 +67,7 @@ export const libraryCommands: SlashCommand[] = [
                 .slice(0, 15)
                 .map(
                     (tr, i) =>
-                        `\`${String(i + 1).padStart(2, '0')}\`  ${truncate(tr.title, 42)}  ${GLYPHS.dot}  \`${tr.isStream ? 'live' : formatDuration(tr.length)}\``
+                        `\`${String(i + 1).padStart(2, '0')}\`  ${truncate(tr.title, 38)}  ${GLYPHS.dot}  \`${(tr.isStream ? 'live' : formatDuration(tr.length)).padStart(5, ' ')}\``
                 )
                 .join('\n');
             await interaction.reply({
@@ -321,10 +321,10 @@ export const libraryCommands: SlashCommand[] = [
             }
 
             const topTracks = stats.topTracks
-                .map((tr, i) => `\`0${i + 1}\`  ${truncate(tr.label, 38)}  ${GLYPHS.dot}  ${tr.count}×`)
+                .map((tr, i) => `\`0${i + 1}\`  ${truncate(tr.label, 34)}  ${GLYPHS.dot}  \`${tr.count}×\``)
                 .join('\n');
             const topArtists = stats.topArtists
-                .map((a, i) => `\`0${i + 1}\`  ${truncate(a.label, 38)}  ${GLYPHS.dot}  ${a.count}×`)
+                .map((a, i) => `\`0${i + 1}\`  ${truncate(a.label, 34)}  ${GLYPHS.dot}  \`${a.count}×\``)
                 .join('\n');
 
             const title =
@@ -334,13 +334,15 @@ export const libraryCommands: SlashCommand[] = [
                       ? '30-DAY WRAPPED'
                       : 'SERVER ANALYTICS';
 
-            const body =
-                `${GLYPHS.note}  **${stats.totalPlays}** plays  ${GLYPHS.dot}  **${formatHours(stats.totalMs)}** listened  ${GLYPHS.dot}  **${stats.uniqueTracks}** unique tracks\n` +
-                `${divider(26)}\n\n` +
-                `**Top Tracks**\n${topTracks || '*None*'}\n\n` +
-                `**Top Artists**\n${topArtists || '*None*'}`;
+            const embed = infoEmbed(divider(), title).addFields(
+                { name: 'Plays', value: `\`${stats.totalPlays}\``, inline: true },
+                { name: 'Listening', value: `\`${formatHours(stats.totalMs)}\``, inline: true },
+                { name: 'Unique', value: `\`${stats.uniqueTracks}\``, inline: true },
+                { name: 'Top Tracks', value: topTracks || '*None*', inline: false },
+                { name: 'Top Artists', value: topArtists || '*None*', inline: false }
+            );
 
-            await interaction.reply({ embeds: [infoEmbed(body, title)] });
+            await interaction.reply({ embeds: [embed] });
         },
     },
 ];

@@ -7,7 +7,7 @@ import { buildControllerComponents } from '../ui/Controls';
 import { nowPlayingEmbed, warnEmbed } from '../ui/Embeds';
 import { logger } from '../utils/Logger';
 import { looksExplicit } from '../utils/format';
-import { mergeFilters } from './Filters';
+import { mergeFilters, needsFilterPipeline } from './Filters';
 import { resolveAutoplayTrack, resolveFallbackTrack } from './Resolver';
 
 const MAX_HISTORY = 50;
@@ -198,14 +198,19 @@ export class GuildPlayer {
 
     async applyAudioState(): Promise<void> {
         await this.player.setGlobalVolume(this.volume);
-        const filters = mergeFilters(
-            this.activeFilter,
-            this.speed,
-            this.pitch,
-            this.normalize,
-            this.customEq
-        );
-        await this.player.setFilters(filters);
+        if (needsFilterPipeline(this.activeFilter, this.speed, this.pitch, this.normalize, this.customEq)) {
+            const filters = mergeFilters(
+                this.activeFilter,
+                this.speed,
+                this.pitch,
+                this.normalize,
+                this.customEq
+            );
+            await this.player.setFilters(filters);
+        } else {
+            // Keep Lavaplayer on pure passthrough PCM/Opus path for maximum fidelity
+            await this.player.clearFilters();
+        }
         await this.tryConfigureSponsorBlock();
     }
 
@@ -304,6 +309,7 @@ export class GuildPlayer {
 
         await this.player.playTrack({
             track: { encoded: track.encoded },
+            volume: this.volume,
             position: track.startPositionMs && track.startPositionMs > 0 ? track.startPositionMs : undefined,
         });
 
@@ -460,27 +466,32 @@ export class GuildPlayer {
         if (presetId === 'clear') {
             this.speed = 1.0;
             this.pitch = 1.0;
+            this.normalize = false;
         }
-        await this.player.setFilters(
-            mergeFilters(this.activeFilter, this.speed, this.pitch, this.normalize, this.customEq)
-        );
+        await this.applyFilterOnly();
         this.emitDashboardUpdate(true);
+    }
+
+    private async applyFilterOnly(): Promise<void> {
+        if (needsFilterPipeline(this.activeFilter, this.speed, this.pitch, this.normalize, this.customEq)) {
+            await this.player.setFilters(
+                mergeFilters(this.activeFilter, this.speed, this.pitch, this.normalize, this.customEq)
+            );
+        } else {
+            await this.player.clearFilters();
+        }
     }
 
     async setSpeedPitch(speed: number, pitch: number): Promise<void> {
         this.speed = Math.max(0.5, Math.min(2.0, speed));
         this.pitch = Math.max(0.5, Math.min(2.0, pitch));
-        await this.player.setFilters(
-            mergeFilters(this.activeFilter, this.speed, this.pitch, this.normalize, this.customEq)
-        );
+        await this.applyFilterOnly();
         this.emitDashboardUpdate(true);
     }
 
     async setCustomEq(gains: number[]): Promise<void> {
         this.customEq = gains;
-        await this.player.setFilters(
-            mergeFilters(this.activeFilter, this.speed, this.pitch, this.normalize, this.customEq)
-        );
+        await this.applyFilterOnly();
         this.emitDashboardUpdate(true);
     }
 

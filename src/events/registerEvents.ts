@@ -82,6 +82,64 @@ async function handleControllerComponent(
         return;
     }
 
+    if (id === CONTROLLER_IDS.actionSelect && interaction.isStringSelectMenu()) {
+        const action = interaction.values[0];
+        if (action === 'queue') {
+            await interaction.reply({ embeds: [queuePageEmbed(player, 1).embed], ephemeral: true });
+            return;
+        }
+        if (action === 'autoplay') {
+            player.autoplay = !player.autoplay;
+            client.db.updateSettings(interaction.guild.id, { autoplay: player.autoplay });
+            player.emitDashboardUpdate(true);
+            await interaction.update({ embeds: [nowPlayingEmbed(player)], components: buildControllerComponents(player) });
+            return;
+        }
+        if (action === 'fairQueue') {
+            player.fairQueue = !player.fairQueue;
+            client.db.updateSettings(interaction.guild.id, { fairQueue: player.fairQueue });
+            if (player.fairQueue) player.interleaveFairQueue();
+            player.emitDashboardUpdate(true);
+            await interaction.update({ embeds: [nowPlayingEmbed(player)], components: buildControllerComponents(player) });
+            return;
+        }
+        if (action === 'replay') {
+            await player.seek(0);
+            await interaction.reply({ embeds: [successEmbed(`${GLYPHS.replay}  Restarted from \`0:00\`.`)], ephemeral: true });
+            return;
+        }
+        if (action === 'dedupe') {
+            const removed = player.removeDuplicates();
+            await interaction.reply({
+                embeds: [successEmbed(removed > 0 ? `Removed **${removed}** duplicate track${removed === 1 ? '' : 's'}.` : 'No duplicates found.')],
+                ephemeral: true,
+            });
+            return;
+        }
+        if (action === 'clear') {
+            if (!isDjOrAdmin(client, member)) {
+                await interaction.reply({ embeds: [warnEmbed('DJ role required to clear the queue.')], ephemeral: true });
+                return;
+            }
+            const count = player.queue.length;
+            player.queue = [];
+            player.emitDashboardUpdate(true);
+            await interaction.update({ embeds: [nowPlayingEmbed(player)], components: buildControllerComponents(player) });
+            await interaction.followUp({ embeds: [successEmbed(`Cleared **${count}** upcoming track${count === 1 ? '' : 's'}.`)], ephemeral: true });
+            return;
+        }
+        if (action === 'pure') {
+            if (!isDjOrAdmin(client, member)) {
+                await interaction.reply({ embeds: [warnEmbed('DJ role required to reset audio filters.')], ephemeral: true });
+                return;
+            }
+            await player.setFilter('clear');
+            client.db.updateSettings(interaction.guild.id, { normalize: false });
+            await interaction.update({ embeds: [nowPlayingEmbed(player)], components: buildControllerComponents(player) });
+            return;
+        }
+    }
+
     if (id === CONTROLLER_IDS.toggle) {
         if (!isDjOrAdmin(client, member)) {
             await interaction.reply({ embeds: [warnEmbed('DJ role required to pause or resume.')], ephemeral: true });

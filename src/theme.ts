@@ -8,7 +8,7 @@ export const BRAND = {
     name: 'Sasha',
     mark: '✦',
     tagline: 'high-precision audio',
-    footer: '✦ Sasha  ·  nocturne audio',
+    footer: '✦  Sasha  ·  nocturne audio',
 } as const;
 
 export const COLORS = {
@@ -52,7 +52,7 @@ export const GLYPHS = {
     dot: '·',
     pipe: '│',
     dash: '—',
-    branch: '└',
+    branch: '↳',
     idle: '◌',
     spark: '✧',
     bullet: '◦',
@@ -61,9 +61,11 @@ export const GLYPHS = {
     search: '⌕',
 } as const;
 
-export function progressBar(positionMs: number, durationMs: number, length = 16): string {
+export const LINE = '──────────────────────────────';
+
+export function progressBar(positionMs: number, durationMs: number, length = 18): string {
     if (!durationMs || durationMs <= 0 || !Number.isFinite(durationMs)) {
-        return `●${'─'.repeat(length - 1)}  live`;
+        return `●${'─'.repeat(length - 1)}`;
     }
     const ratio = Math.max(0, Math.min(1, positionMs / durationMs));
     const head = Math.min(length - 1, Math.round(ratio * (length - 1)));
@@ -72,6 +74,11 @@ export function progressBar(positionMs: number, durationMs: number, length = 16)
     return `${before}◉${after}`;
 }
 
-export function divider(length = 28): string {
-    return '─'.repeat(length);
+export function divider(_length?: number): string {
+    return LINE;
+}
+
+export function header(category: string, detail?: string): string {
+    const left = `${GLYPHS.brand}  ${category.toUpperCase()}`;
+    return detail ? `${left}  ${GLYPHS.dot}  ${detail.toUpperCase()}` : left;
 }

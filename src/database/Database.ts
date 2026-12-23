@@ -80,7 +80,7 @@ export class SashaDatabase {
         this.db.run(`
             CREATE TABLE IF NOT EXISTS guild_settings (
                 guild_id TEXT PRIMARY KEY,
-                volume INTEGER NOT NULL DEFAULT 80,
+                volume INTEGER NOT NULL DEFAULT 100,
                 dj_role_id TEXT,
                 twenty_four_seven INTEGER NOT NULL DEFAULT 0,
                 voice_channel_id TEXT,
@@ -89,7 +89,7 @@ export class SashaDatabase {
                 request_message_id TEXT,
                 autoplay INTEGER NOT NULL DEFAULT 0,
                 fair_queue INTEGER NOT NULL DEFAULT 0,
-                normalize INTEGER NOT NULL DEFAULT 1,
+                normalize INTEGER NOT NULL DEFAULT 0,
                 crossfade INTEGER NOT NULL DEFAULT 0,
                 vote_skip_ratio REAL NOT NULL DEFAULT 0.5,
                 max_track_minutes INTEGER NOT NULL DEFAULT 180,
@@ -153,6 +153,17 @@ export class SashaDatabase {
                 PRIMARY KEY (guild_id, name)
             );
         `);
+
+        // One-time audio fidelity migration: switch legacy default (80% + EQ normalize)
+        // to bit-exact Studio Pure passthrough (100% unity gain, no default DSP).
+        const versionRow = this.queryOne<{ user_version: number }>('PRAGMA user_version');
+        const userVersion = Number(versionRow?.user_version ?? 0);
+        if (userVersion < 2) {
+            this.db.run(
+                'UPDATE guild_settings SET normalize = 0, volume = 100 WHERE normalize = 1 AND volume = 80'
+            );
+            this.db.run('PRAGMA user_version = 2');
+        }
     }
 
     private scheduleSave(): void {
@@ -214,7 +225,7 @@ export class SashaDatabase {
         if (!row) {
             const defaults: GuildSettings = {
                 guildId,
-                volume: 80,
+                volume: 100,
                 djRoleId: null,
                 twentyFourSeven: false,
                 voiceChannelId: null,
@@ -223,7 +234,7 @@ export class SashaDatabase {
                 requestMessageId: null,
                 autoplay: false,
                 fairQueue: false,
-                normalize: true,
+                normalize: false,
                 crossfade: false,
                 voteSkipRatio: 0.5,
                 maxTrackMinutes: 180,
@@ -252,7 +263,7 @@ export class SashaDatabase {
 
         return {
             guildId,
-            volume: Number(row.volume ?? 80),
+            volume: Number(row.volume ?? 100),
             djRoleId: row.dj_role_id ? String(row.dj_role_id) : null,
             twentyFourSeven: Boolean(row.twenty_four_seven),
             voiceChannelId: row.voice_channel_id ? String(row.voice_channel_id) : null,

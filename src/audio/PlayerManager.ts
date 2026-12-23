@@ -21,7 +21,21 @@ export class PlayerManager {
     }
 
     getBestNode(): Node | undefined {
-        return this.client.shoukaku.getIdealNode();
+        const connected = Array.from(this.client.shoukaku.nodes.values()).filter((n) => n.state === 2);
+        if (connected.length === 0) return this.client.shoukaku.getIdealNode();
+
+        // Pick the node with lowest audio quality penalty (CPU + frame deficit/nulled + load)
+        return connected.sort((a, b) => this.scoreNode(a) - this.scoreNode(b))[0];
+    }
+
+    private scoreNode(node: Node): number {
+        const s = node.stats;
+        if (!s) return 50;
+        const cpuPenalty = Math.pow(1.05, 100 * s.cpu.systemLoad) * 10 - 10;
+        const playerPenalty = s.playingPlayers * 1.5;
+        const deficitPenalty = s.frameStats ? Math.pow(1.03, 500 * (s.frameStats.deficit / 3000)) * 600 - 600 : 0;
+        const nulledPenalty = s.frameStats ? Math.pow(1.03, 500 * (s.frameStats.nulled / 3000)) * 300 - 300 : 0;
+        return cpuPenalty + playerPenalty + deficitPenalty + nulledPenalty;
     }
 
     async createOrGet(guildId: string, voiceChannelId: string, textChannelId: string): Promise<GuildPlayer> {
