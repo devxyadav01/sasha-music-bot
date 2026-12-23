@@ -2,7 +2,7 @@ import { resolveQuery } from '../audio/Resolver';
 import type { PrefixCommand } from '../types';
 import { GLYPHS } from '../theme';
 import { buildControllerComponents } from '../ui/Controls';
-import { nowPlayingEmbed, queuePageEmbed, successEmbed, syncedLyricsEmbed, trackAddedEmbed, warnEmbed } from '../ui/Embeds';
+import { infoEmbed, nowPlayingEmbed, queuePageEmbed, successEmbed, syncedLyricsEmbed, trackAddedEmbed, warnEmbed } from '../ui/Embeds';
 import { truncate } from '../utils/format';
 import { makeRequester } from '../utils/guards';
 
@@ -57,7 +57,7 @@ export const prefixCommands: PrefixCommand[] = [
                 return;
             }
             const skipped = await player.skip();
-            await message.reply({ embeds: [successEmbed(`${GLYPHS.next}  Skipped **${truncate(skipped?.title ?? 'track', 44)}**.`)] });
+            await message.reply({ embeds: [successEmbed(`Skipped **${truncate(skipped?.title ?? 'track', 44)}**.`, 'SKIPPED')] });
         },
     },
     {
@@ -69,7 +69,7 @@ export const prefixCommands: PrefixCommand[] = [
             const player = client.players.get(message.guild.id);
             if (!player?.current) return;
             await player.togglePause(true);
-            await message.reply({ embeds: [successEmbed(`${GLYPHS.pause}  Playback paused.`)] });
+            await message.reply({ embeds: [successEmbed('Playback paused.', 'PAUSED')] });
         },
     },
     {
@@ -81,7 +81,7 @@ export const prefixCommands: PrefixCommand[] = [
             const player = client.players.get(message.guild.id);
             if (!player?.current) return;
             await player.togglePause(false);
-            await message.reply({ embeds: [successEmbed(`${GLYPHS.play}  Playback resumed.`)] });
+            await message.reply({ embeds: [successEmbed('Playback resumed.', 'RESUMED')] });
         },
     },
     {
@@ -93,7 +93,7 @@ export const prefixCommands: PrefixCommand[] = [
             const player = client.players.get(message.guild.id);
             if (!player) return;
             await player.stopAndClear();
-            await message.reply({ embeds: [successEmbed(`${GLYPHS.stop}  Playback stopped.`)] });
+            await message.reply({ embeds: [successEmbed('Playback stopped.', 'STOPPED')] });
         },
     },
     {
@@ -106,12 +106,12 @@ export const prefixCommands: PrefixCommand[] = [
             const val = Number.parseInt(args[0] ?? '', 10);
             if (Number.isNaN(val)) {
                 const cur = player?.volume ?? client.db.getSettings(message.guild.id).volume;
-                await message.reply({ embeds: [successEmbed(`${GLYPHS.sound}  Volume: **${cur}%**.`)] });
+                await message.reply({ embeds: [infoEmbed(`Volume is **${cur}%**.`, 'VOLUME')] });
                 return;
             }
             if (player) await player.setVolume(val);
             else client.db.updateSettings(message.guild.id, { volume: Math.max(0, Math.min(200, val)) });
-            await message.reply({ embeds: [successEmbed(`${GLYPHS.sound}  Volume set to **${Math.max(0, Math.min(200, val))}%**.`)] });
+            await message.reply({ embeds: [successEmbed(`Volume set to **${Math.max(0, Math.min(200, val))}%**.`, 'VOLUME')] });
         },
     },
     {
@@ -156,7 +156,7 @@ export const prefixCommands: PrefixCommand[] = [
             const player = client.players.get(message.guild.id);
             if (!player || player.queue.length < 2) return;
             const count = player.shuffle();
-            await message.reply({ embeds: [successEmbed(`${GLYPHS.shuffle}  Shuffled **${count}** tracks.`)] });
+            await message.reply({ embeds: [successEmbed(`Shuffled **${count}** tracks.`, 'SHUFFLED')] });
         },
     },
     {

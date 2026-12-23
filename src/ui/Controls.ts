@@ -6,7 +6,6 @@ import {
 } from 'discord.js';
 import type { GuildPlayer } from '../audio/GuildPlayer';
 import { FILTER_LIST, getFilterPreset } from '../audio/Filters';
-import { GLYPHS } from '../theme';
 
 export const CONTROLLER_IDS = {
     prev: 'sasha:prev',
@@ -21,17 +20,18 @@ export const CONTROLLER_IDS = {
     stop: 'sasha:stop',
     filterSelect: 'sasha:filter',
     actionSelect: 'sasha:actions',
-    // Legacy aliases preserved for existing posted buttons
     queue: 'sasha:queue',
     autoplay: 'sasha:autoplay',
 } as const;
 
 /**
- * Perfectly symmetrical 4-row studio layout:
- *   Row 1: [ ‹‹ ] [ ‖ / ▸ ] [ ›› ] [ ⇄ ] [ ⟲ ]   (5 balanced transport icons)
- *   Row 2: [ −  ] [ +     ] [ ♡  ] [ ¶ ] [ ▪ ]   (5 balanced audio/action icons)
- *   Row 3: [ ⊞  Audio Preset · Studio Pure   ▾ ]  (full-width DSP selector)
- *   Row 4: [ ◈  Quick Actions                ▾ ]  (full-width utility menu)
+ * Clean, symmetrical 4-row studio controller using crisp text labels
+ * (renders identically on Windows, macOS, Linux, iOS, and Android):
+ *
+ *   Row 1: [ Prev ] [ Pause/Play ] [ Skip ] [ Shuffle ] [ Loop ]
+ *   Row 2: [ Vol - ] [ Vol + ] [ Save ] [ Lyrics ] [ Stop ]
+ *   Row 3: [ Audio Preset — Studio Pure                         ▾ ]
+ *   Row 4: [ Quick Actions — Queue, Autoplay, Replay…           ▾ ]
  */
 export function buildControllerComponents(
     player?: GuildPlayer | null,
@@ -48,27 +48,27 @@ export function buildControllerComponents(
     const row1 = new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.prev)
-            .setLabel(GLYPHS.prev)
+            .setLabel('Prev')
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.toggle)
-            .setLabel(isPaused ? GLYPHS.play : GLYPHS.pause)
+            .setLabel(isPaused ? 'Play' : 'Pause')
             .setStyle(isPaused ? ButtonStyle.Success : ButtonStyle.Primary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.next)
-            .setLabel(GLYPHS.next)
+            .setLabel('Skip')
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.shuffle)
-            .setLabel(GLYPHS.shuffle)
+            .setLabel('Shuffle')
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(!player || player.queue.length < 2),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.loop)
-            .setLabel(loop === 'track' ? GLYPHS.loopTrack : GLYPHS.loopQueue)
+            .setLabel(loop === 'track' ? 'Loop: 1' : loop === 'queue' ? 'Loop: All' : 'Loop')
             .setStyle(loop === 'off' ? ButtonStyle.Secondary : ButtonStyle.Success)
             .setDisabled(disabled)
     );
@@ -76,34 +76,34 @@ export function buildControllerComponents(
     const row2 = new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.volDown)
-            .setLabel(GLYPHS.volDown)
+            .setLabel('Vol -')
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.volUp)
-            .setLabel(GLYPHS.volUp)
+            .setLabel('Vol +')
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.like)
-            .setLabel(liked ? GLYPHS.heart : GLYPHS.heartOutline)
+            .setLabel(liked ? 'Saved' : 'Save')
             .setStyle(liked ? ButtonStyle.Success : ButtonStyle.Secondary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.lyrics)
-            .setLabel(GLYPHS.lyrics)
+            .setLabel('Lyrics')
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.stop)
-            .setLabel(GLYPHS.stop)
+            .setLabel('Stop')
             .setStyle(ButtonStyle.Danger)
             .setDisabled(!player?.connected)
     );
 
     const filterMenu = new StringSelectMenuBuilder()
         .setCustomId(CONTROLLER_IDS.filterSelect)
-        .setPlaceholder(`${GLYPHS.filter}  Audio Preset  ${GLYPHS.dot}  ${presetLabel}`)
+        .setPlaceholder(`Audio Preset — ${presetLabel}`)
         .setDisabled(disabled)
         .addOptions(
             FILTER_LIST.slice(0, 15).map((f) => ({
@@ -116,7 +116,7 @@ export function buildControllerComponents(
 
     const actionMenu = new StringSelectMenuBuilder()
         .setCustomId(CONTROLLER_IDS.actionSelect)
-        .setPlaceholder(`${GLYPHS.dashboard}  Quick Actions  ${GLYPHS.dot}  Queue, Autoplay, Replay…`)
+        .setPlaceholder('Quick Actions — Queue, Autoplay, Replay…')
         .setDisabled(!player)
         .addOptions([
             {

@@ -200,7 +200,7 @@ export const playbackCommands: SlashCommand[] = [
             const picks = res.tracks.slice(0, 8);
             const menu = new StringSelectMenuBuilder()
                 .setCustomId(`sasha:search:${interaction.id}`)
-                .setPlaceholder(`${GLYPHS.search}  Select a track to queue`)
+                .setPlaceholder('Select a track to queue')
                 .addOptions(
                     picks.map((tr, i) => ({
                         label: truncate(tr.title, 95),
@@ -263,7 +263,7 @@ export const playbackCommands: SlashCommand[] = [
                 return;
             }
             await player.togglePause(true);
-            await interaction.reply({ embeds: [successEmbed(`${GLYPHS.pause}  Playback paused.`)] });
+            await interaction.reply({ embeds: [successEmbed('Playback paused.', 'PAUSED')] });
         },
     },
     {
@@ -279,7 +279,7 @@ export const playbackCommands: SlashCommand[] = [
                 return;
             }
             await player.togglePause(false);
-            await interaction.reply({ embeds: [successEmbed(`${GLYPHS.play}  Playback resumed.`)] });
+            await interaction.reply({ embeds: [successEmbed('Playback resumed.', 'RESUMED')] });
         },
     },
     {
@@ -301,7 +301,7 @@ export const playbackCommands: SlashCommand[] = [
             if (isDjOrAdmin(client, member) || isRequester) {
                 const skipped = await player.skip();
                 await interaction.reply({
-                    embeds: [successEmbed(`${GLYPHS.next}  Skipped **${truncate(skipped?.title ?? 'track', 48)}**.`)],
+                    embeds: [successEmbed(`Skipped **${truncate(skipped?.title ?? 'track', 48)}**.`, 'SKIPPED')],
                 });
                 return;
             }
@@ -312,7 +312,8 @@ export const playbackCommands: SlashCommand[] = [
                 await interaction.reply({
                     embeds: [
                         successEmbed(
-                            `${GLYPHS.next}  Vote passed (${vote.votes}/${vote.required}) — skipped **${truncate(skipped?.title ?? 'track', 44)}**.`
+                            `Vote passed (${vote.votes}/${vote.required}) — skipped **${truncate(skipped?.title ?? 'track', 44)}**.`,
+                            'SKIPPED'
                         ),
                     ],
                 });
@@ -341,7 +342,7 @@ export const playbackCommands: SlashCommand[] = [
                 return;
             }
             await interaction.reply({
-                embeds: [successEmbed(`${GLYPHS.prev}  Playing **${truncate(prev.title, 48)}**.`)],
+                embeds: [successEmbed(`Playing **${truncate(prev.title, 48)}**.`, 'PREVIOUS')],
             });
         },
     },
@@ -369,7 +370,7 @@ export const playbackCommands: SlashCommand[] = [
             }
 
             await player.stopAndClear();
-            await interaction.reply({ embeds: [successEmbed(`${GLYPHS.stop}  Playback stopped and queue cleared.`)] });
+            await interaction.reply({ embeds: [successEmbed('Playback stopped and queue cleared.', 'STOPPED')] });
         },
     },
     {
@@ -416,7 +417,7 @@ export const playbackCommands: SlashCommand[] = [
                 return;
             }
             await player.seek(0);
-            await interaction.reply({ embeds: [successEmbed(`${GLYPHS.replay}  Restarted from \`0:00\`.`)] });
+            await interaction.reply({ embeds: [successEmbed('Restarted from `0:00`.', 'REPLAY')] });
         },
     },
     {
@@ -434,7 +435,7 @@ export const playbackCommands: SlashCommand[] = [
             if (level === null) {
                 const currentVol = player?.volume ?? client.db.getSettings(interaction.guild.id).volume;
                 await interaction.reply({
-                    embeds: [infoEmbed(`${GLYPHS.sound}  Current volume is **${currentVol}%**.`)],
+                    embeds: [infoEmbed(`Current volume is **${currentVol}%**.`, 'VOLUME')],
                     ephemeral: true,
                 });
                 return;
@@ -446,7 +447,7 @@ export const playbackCommands: SlashCommand[] = [
             } else {
                 client.db.updateSettings(interaction.guild.id, { volume: level });
             }
-            await interaction.reply({ embeds: [successEmbed(`${GLYPHS.sound}  Volume set to **${level}%**.`)] });
+            await interaction.reply({ embeds: [successEmbed(`Volume set to **${level}%**.`, 'VOLUME')] });
         },
     },
     {
@@ -476,8 +477,8 @@ export const playbackCommands: SlashCommand[] = [
             const mode = interaction.options.getString('mode', true) as LoopMode;
             player.loop = mode;
             player.emitDashboardUpdate(true);
-            const label = mode === 'track' ? `${GLYPHS.loopTrack} track` : mode === 'queue' ? `${GLYPHS.loopQueue} queue` : 'off';
-            await interaction.reply({ embeds: [successEmbed(`Loop mode set to **${label}**.`)] });
+            const label = mode === 'track' ? 'Track' : mode === 'queue' ? 'Queue' : 'Off';
+            await interaction.reply({ embeds: [successEmbed(`Loop mode set to **${label}**.`, 'LOOP')] });
         },
     },
     {
@@ -496,7 +497,7 @@ export const playbackCommands: SlashCommand[] = [
                 player.emitDashboardUpdate(true);
             }
             await interaction.reply({
-                embeds: [successEmbed(`${GLYPHS.autoplay}  Autoplay is now **${next ? 'enabled' : 'disabled'}**.`)],
+                embeds: [successEmbed(`Autoplay is now **${next ? 'enabled' : 'disabled'}**.`, 'AUTOPLAY')],
             });
         },
     },

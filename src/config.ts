@@ -51,7 +51,9 @@ export const config = {
     autoDeployCommands: parseBool(process.env.AUTO_DEPLOY_COMMANDS, false),
     defaultPrefix: process.env.DEFAULT_PREFIX?.trim() || 's!',
     defaultLocale: (process.env.DEFAULT_LOCALE?.trim() || 'en') as 'en' | 'hi' | 'es',
-    botStatus: process.env.BOT_STATUS?.trim() || '✦ /play · sasha.audio',
+    botStatus: process.env.BOT_STATUS?.trim() || '/play · Sasha',
+    vcStatusEmojiId: process.env.VC_STATUS_EMOJI_ID?.trim() || '1505600499649482892',
+    vcStatusEnabled: parseBool(process.env.VC_STATUS_ENABLED, true),
     nodes: parseNodes(process.env.LAVALINK_NODES),
     databasePath: path.resolve(process.env.DATABASE_PATH?.trim() || './data/sasha.db'),
     dashboard: {

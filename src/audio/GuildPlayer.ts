@@ -46,6 +46,8 @@ export class GuildPlayer {
     private positionCache = 0;
     private positionUpdatedAt = Date.now();
     private lastBroadcastAt = 0;
+    private lastVcStatus = '';
+    private vcStatusWarned = false;
 
     constructor(
         private readonly client: SashaClient,
@@ -92,6 +94,7 @@ export class GuildPlayer {
 
             if (this.current) {
                 this.client.db.recordPlay(this.guildId, this.current);
+                void this.syncVoiceChannelStatus();
                 if (this.settings.announceTracks) {
                     await this.sendOrUpdateController(true);
                 }
@@ -352,6 +355,7 @@ export class GuildPlayer {
         this.paused = false;
         this.positionCache = 0;
         await this.player.stopTrack().catch(() => undefined);
+        void this.clearVoiceChannelStatus();
         await this.sendOrUpdateController(false);
         this.client.requestChannel.updateChannel(this.guildId).catch(() => undefined);
         this.emitDashboardUpdate(true);
@@ -385,6 +389,7 @@ export class GuildPlayer {
         this.positionUpdatedAt = Date.now();
         this.paused = nextState;
         await this.player.setPaused(nextState);
+        void this.syncVoiceChannelStatus();
         await this.sendOrUpdateController(false);
         this.client.requestChannel.updateChannel(this.guildId).catch(() => undefined);
         this.emitDashboardUpdate(true);
@@ -523,6 +528,7 @@ export class GuildPlayer {
         this.manualSkip = true;
         this.positionCache = 0;
         await this.player.stopTrack().catch(() => undefined);
+        void this.clearVoiceChannelStatus();
         await this.sendOrUpdateController(false);
         this.client.requestChannel.updateChannel(this.guildId).catch(() => undefined);
         this.emitDashboardUpdate(true);
@@ -649,6 +655,53 @@ export class GuildPlayer {
         await channel.send({ embeds: [embed] }).catch(() => undefined);
     }
 
+    /**
+     * Updates the Discord voice channel status with the configured animated server emoji + song title.
+     * Silently skips if disabled or missing "Set Voice Channel Status" permission.
+     */
+    async syncVoiceChannelStatus(): Promise<void> {
+        if (!config.vcStatusEnabled) return;
+        if (!this.current) {
+            await this.clearVoiceChannelStatus();
+            return;
+        }
+        const emojiId = config.vcStatusEmojiId;
+        const guild = this.client.guilds.cache.get(this.guildId);
+        const emoji =
+            guild?.emojis.cache.get(emojiId) ?? this.client.emojis.cache.get(emojiId);
+        const prefix = emoji
+            ? `<${emoji.animated ? 'a' : ''}:${emoji.name ?? 'music'}:${emoji.id}>`
+            : `<a:music:${emojiId}>`;
+
+        const cleanTitle = this.current.title.replace(/\s+/g, ' ').trim();
+        const shortTitle = cleanTitle.length > 90 ? `${cleanTitle.slice(0, 89).trimEnd()}…` : cleanTitle;
+        const status = this.paused ? `Paused — ${shortTitle}` : `${prefix} ${shortTitle}`;
+        await this.setVoiceChannelStatusRaw(status);
+    }
+
+    async clearVoiceChannelStatus(): Promise<void> {
+        if (!this.lastVcStatus) return;
+        await this.setVoiceChannelStatusRaw('');
+    }
+
+    private async setVoiceChannelStatusRaw(status: string): Promise<void> {
+        if (status === this.lastVcStatus) return;
+        try {
+            await this.client.rest.put(`/channels/${this.voiceChannelId}/voice-status`, {
+                body: { status },
+            });
+            this.lastVcStatus = status;
+        } catch (err) {
+            if (!this.vcStatusWarned) {
+                this.vcStatusWarned = true;
+                logger.warn(
+                    'vc-status',
+                    `[${this.guildId}] Could not update voice channel status (grant "Set Voice Channel Status" permission): ${String(err)}`
+                );
+            }
+        }
+    }
+
     getSnapshot(): PlayerSnapshot {
         const guild = this.client.guilds.cache.get(this.guildId);
         const voice = guild?.channels.cache.get(this.voiceChannelId);
@@ -702,6 +755,7 @@ export class GuildPlayer {
         }
         this.controllerMessage = null;
         this.client.players.remove(this.guildId);
+        await this.clearVoiceChannelStatus();
         if (leaveVoice) {
             await this.client.shoukaku.leaveVoiceChannel(this.guildId).catch(() => undefined);
         }

@@ -20,11 +20,9 @@ export const libraryCommands: SlashCommand[] = [
             const saved = client.db.toggleLike(interaction.user.id, player.current);
             await interaction.reply({
                 embeds: [
-                    successEmbed(
-                        saved
-                            ? `${GLYPHS.heart}  Saved **${truncate(player.current.title, 48)}** to your Liked Songs.`
-                            : `${GLYPHS.heartOutline}  Removed **${truncate(player.current.title, 48)}** from your Liked Songs.`
-                    ),
+                    saved
+                        ? successEmbed(`Saved **${truncate(player.current.title, 48)}** to your Liked Songs.`, 'SAVED')
+                        : infoEmbed(`Removed **${truncate(player.current.title, 48)}** from your Liked Songs.`, 'REMOVED'),
                 ],
                 ephemeral: true,
             });

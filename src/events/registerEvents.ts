@@ -52,8 +52,8 @@ async function handleControllerComponent(
         await interaction.reply({
             embeds: [
                 saved
-                    ? successEmbed(`${GLYPHS.heart}  Saved **${player.current.title.slice(0, 48)}** to your Liked Songs.`)
-                    : infoEmbed(`${GLYPHS.heartOutline}  Removed **${player.current.title.slice(0, 48)}** from your Liked Songs.`),
+                    ? successEmbed(`Saved **${player.current.title.slice(0, 48)}** to your Liked Songs.`, 'SAVED')
+                    : infoEmbed(`Removed **${player.current.title.slice(0, 48)}** from your Liked Songs.`, 'REMOVED'),
             ],
             ephemeral: true,
         });
@@ -105,7 +105,7 @@ async function handleControllerComponent(
         }
         if (action === 'replay') {
             await player.seek(0);
-            await interaction.reply({ embeds: [successEmbed(`${GLYPHS.replay}  Restarted from \`0:00\`.`)], ephemeral: true });
+            await interaction.reply({ embeds: [successEmbed('Restarted from `0:00`.', 'REPLAY')], ephemeral: true });
             return;
         }
         if (action === 'dedupe') {
@@ -343,8 +343,10 @@ export function registerEvents(client: SashaClient): void {
                 return;
             }
             if (oldState.channelId !== newState.channelId) {
+                await player.clearVoiceChannelStatus().catch(() => undefined);
                 player.voiceChannelId = newState.channelId;
                 await player.ensureStageSpeaker();
+                await player.syncVoiceChannelStatus().catch(() => undefined);
                 player.emitDashboardUpdate(true);
             }
             return;

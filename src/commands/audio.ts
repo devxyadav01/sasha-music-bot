@@ -34,9 +34,7 @@ export const audioCommands: SlashCommand[] = [
                 return;
             }
             await player.setFilter(preset.id);
-            await interaction.reply({
-                embeds: [successEmbed(`${GLYPHS.filter}  Filter set to **${preset.label}** — *${preset.description}*`)],
-            });
+            await interaction.reply({ embeds: [successEmbed(`Filter set to **${preset.label}** — ${preset.description}`, 'AUDIO DSP')] });
         },
     },
     {
@@ -112,7 +110,8 @@ export const audioCommands: SlashCommand[] = [
             await interaction.reply({
                 embeds: [
                     successEmbed(
-                        `${GLYPHS.filter}  Custom EQ applied  ${GLYPHS.dot}  bass \`${bass.toFixed(2)}\`  mid \`${mid.toFixed(2)}\`  treble \`${treble.toFixed(2)}\``
+                        `Bass \`${bass.toFixed(2)}\`  ·  Mid \`${mid.toFixed(2)}\`  ·  Treble \`${treble.toFixed(2)}\``,
+                        'CUSTOM EQ'
                     ),
                 ],
             });

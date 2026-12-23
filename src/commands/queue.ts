@@ -182,7 +182,7 @@ export const queueCommands: SlashCommand[] = [
                 return;
             }
             const count = player.shuffle();
-            await interaction.reply({ embeds: [successEmbed(`${GLYPHS.shuffle}  Shuffled **${count}** queued tracks.`)] });
+            await interaction.reply({ embeds: [successEmbed(`Shuffled **${count}** queued tracks.`, 'SHUFFLED')] });
         },
     },
     {
@@ -204,7 +204,7 @@ export const queueCommands: SlashCommand[] = [
             player.queue.splice(0, pos - 1);
             await player.skip();
             await interaction.reply({
-                embeds: [successEmbed(`${GLYPHS.next}  Jumped to **${truncate(player.current?.title ?? 'track', 48)}**.`)],
+                embeds: [successEmbed(`Jumped to **${truncate(player.current?.title ?? 'track', 48)}**.`, 'SKIPPED')],
             });
         },
     },

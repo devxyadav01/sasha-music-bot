@@ -77,7 +77,7 @@ export const utilityCommands: SlashCommand[] = [
             const vc = await requireVoiceChannel(client, interaction, false);
             if (!vc) return;
             await client.players.createOrGet(interaction.guild.id, vc.id, interaction.channelId);
-            await interaction.reply({ embeds: [successEmbed(`${GLYPHS.join}  Connected to **${vc.name}**.`)] });
+            await interaction.reply({ embeds: [successEmbed(`Connected to **${vc.name}**.`, 'CONNECTED')] });
         },
     },
     {
@@ -91,7 +91,7 @@ export const utilityCommands: SlashCommand[] = [
                 return;
             }
             await player.destroy(true);
-            await interaction.reply({ embeds: [successEmbed(`${GLYPHS.leave}  Disconnected cleanly.`)] });
+            await interaction.reply({ embeds: [successEmbed('Disconnected from the voice channel.', 'DISCONNECTED')] });
         },
     },
     {
@@ -358,7 +358,7 @@ export const utilityCommands: SlashCommand[] = [
                             ? 'good'
                             : 'pristine';
                 embed.addFields(
-                    { name: `${GLYPHS.node}  ${n.name}`, value: `\`${n.state === 2 ? 'online' : 'pending'}\``, inline: true },
+                    { name: n.name, value: `\`${n.state === 2 ? 'Online' : 'Pending'}\``, inline: true },
                     { name: 'Load', value: `\`${players}p · ${cpu}% · ${memMb}MB\``, inline: true },
                     { name: 'Audio', value: `\`${quality}\``, inline: true }
                 );
@@ -394,7 +394,7 @@ export const utilityCommands: SlashCommand[] = [
         async execute(_client, interaction) {
             const menu = new StringSelectMenuBuilder()
                 .setCustomId(`sasha:help:${interaction.id}`)
-                .setPlaceholder(`${GLYPHS.brand}  Choose a category`)
+                .setPlaceholder('Select a category')
                 .addOptions(
                     Object.entries(HELP_SECTIONS).map(([id, sec]) => ({
                         label: sec.title,
