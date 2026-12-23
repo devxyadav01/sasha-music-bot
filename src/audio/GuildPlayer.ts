@@ -161,8 +161,21 @@ export class GuildPlayer {
             if (this.destroyed) return;
             logger.warn('player', `[${this.guildId}] Voice socket closed (code ${data.code})`);
             if (data.code === 4014) {
-                // Kicked from voice channel
-                await this.destroy(false);
+                // Wait briefly — Discord emits 4014 on some drags/region switches as well as kicks.
+                setTimeout(async () => {
+                    if (this.destroyed) return;
+                    const guild = this.client.guilds.cache.get(this.guildId);
+                    const currentVcId = guild?.members.me?.voice.channelId ?? null;
+                    if (currentVcId) {
+                        // Bot was moved/dragged to another VC — preserve panel, queue, and track!
+                        if (currentVcId !== this.voiceChannelId) {
+                            await this.handleMovedVoiceChannel(currentVcId);
+                        }
+                        return;
+                    }
+                    // Genuinely disconnected — clean zombie connection but keep the panel intact.
+                    await this.destroy(true, { keepPanel: true });
+                }, 1500);
             }
         });
     }
@@ -317,6 +330,7 @@ export class GuildPlayer {
         });
 
         this.retryingTrackId = null;
+        void this.syncVoiceChannelStatus();
         this.emitDashboardUpdate(true);
     }
 
@@ -568,7 +582,7 @@ export class GuildPlayer {
             if (this.destroyed || this.current) return;
             if (this.settings.twentyFourSeven) return;
             await this.notifyChannel(warnEmbed('Left the voice channel after staying idle.', 'SESSION ENDED'));
-            await this.destroy(true);
+            await this.destroy(true, { keepPanel: true });
         }, timeout);
     }
 
@@ -587,7 +601,7 @@ export class GuildPlayer {
             if (this.destroyed || this.settings.twentyFourSeven) return;
             if (this.getListenerCount() === 0) {
                 await this.notifyChannel(warnEmbed('Everyone left the voice channel — disconnecting cleanly.', 'IDLE'));
-                await this.destroy(true);
+                await this.destroy(true, { keepPanel: true });
             }
         }, timeout);
     }
@@ -656,6 +670,41 @@ export class GuildPlayer {
     }
 
     /**
+     * Smoothly updates internal state when Sasha is dragged/moved to another voice channel
+     * without wiping the queue, track progress, filters, or controller panel.
+     */
+    async handleMovedVoiceChannel(newChannelId: string): Promise<void> {
+        if (newChannelId === this.voiceChannelId) return;
+        await this.clearVoiceChannelStatus().catch(() => undefined);
+        this.voiceChannelId = newChannelId;
+        this.lastVcStatus = '';
+        await this.ensureStageSpeaker();
+        await this.syncVoiceChannelStatus().catch(() => undefined);
+        await this.sendOrUpdateController(false).catch(() => undefined);
+        this.emitDashboardUpdate(true);
+        logger.info('player', `[${this.guildId}] Moved cleanly to voice channel ${newChannelId}`);
+    }
+
+    /**
+     * Requests Discord to move Sasha to a new voice channel while preserving all playback state.
+     */
+    async moveVoiceChannel(newChannelId: string): Promise<void> {
+        const guild = this.client.guilds.cache.get(this.guildId);
+        if (!guild || newChannelId === this.voiceChannelId) return;
+        await this.clearVoiceChannelStatus().catch(() => undefined);
+        this.voiceChannelId = newChannelId;
+        this.lastVcStatus = '';
+        const me = guild.members.me;
+        if (me?.voice.channelId) {
+            await me.voice.setChannel(newChannelId).catch(() => undefined);
+        }
+        await this.ensureStageSpeaker();
+        await this.syncVoiceChannelStatus().catch(() => undefined);
+        await this.sendOrUpdateController(false).catch(() => undefined);
+        this.emitDashboardUpdate(true);
+    }
+
+    /**
      * Updates the Discord voice channel status with the configured animated server emoji + song title.
      * Silently skips if disabled or missing "Set Voice Channel Status" permission.
      */
@@ -667,8 +716,11 @@ export class GuildPlayer {
         }
         const emojiId = config.vcStatusEmojiId;
         const guild = this.client.guilds.cache.get(this.guildId);
-        const emoji =
-            guild?.emojis.cache.get(emojiId) ?? this.client.emojis.cache.get(emojiId);
+        let emoji =
+            guild?.emojis.cache.get(emojiId) ?? this.client.emojis.cache.get(emojiId) ?? null;
+        if (!emoji && guild) {
+            emoji = await guild.emojis.fetch(emojiId).catch(() => null);
+        }
         const prefix = emoji
             ? `<${emoji.animated ? 'a' : ''}:${emoji.name ?? 'music'}:${emoji.id}>`
             : `<a:music:${emojiId}>`;
@@ -691,12 +743,15 @@ export class GuildPlayer {
                 body: { status },
             });
             this.lastVcStatus = status;
+            if (status) {
+                logger.ok('vc-status', `[${this.guildId}] Updated VC status: ${status}`);
+            }
         } catch (err) {
             if (!this.vcStatusWarned) {
                 this.vcStatusWarned = true;
                 logger.warn(
                     'vc-status',
-                    `[${this.guildId}] Could not update voice channel status (grant "Set Voice Channel Status" permission): ${String(err)}`
+                    `[${this.guildId}] Failed to update VC status (grant "Set Voice Channel Status" permission): ${String(err)}`
                 );
             }
         }
@@ -741,7 +796,7 @@ export class GuildPlayer {
         this.client.dashboard?.broadcastPlayer(this.getSnapshot());
     }
 
-    async destroy(leaveVoice = true): Promise<void> {
+    async destroy(leaveVoice = true, options?: { keepPanel?: boolean }): Promise<void> {
         if (this.destroyed) return;
         this.destroyed = true;
         this.connected = false;
@@ -750,7 +805,12 @@ export class GuildPlayer {
             clearInterval(this.uiInterval);
             this.uiInterval = null;
         }
-        if (this.controllerMessage && this.settings.cleanMessages) {
+        if (options?.keepPanel) {
+            // Preserve the controller message in chat and display clean idle state.
+            this.current = null;
+            this.paused = false;
+            await this.updateControllerMessage().catch(() => undefined);
+        } else if (this.controllerMessage && this.settings.cleanMessages) {
             await this.controllerMessage.delete().catch(() => undefined);
         }
         this.controllerMessage = null;

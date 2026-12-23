@@ -43,7 +43,7 @@ export class PlayerManager {
         if (existing) {
             existing.textChannelId = textChannelId;
             if (existing.voiceChannelId !== voiceChannelId) {
-                existing.voiceChannelId = voiceChannelId;
+                await existing.moveVoiceChannel(voiceChannelId);
             }
             return existing;
         }
@@ -53,15 +53,40 @@ export class PlayerManager {
 
         const node = this.getBestNode();
         if (!node) {
-            throw new Error('No audio nodes are connected right now. Start Lavalink and try again.');
+            throw new Error('No audio nodes are connected right now. Please try again in a moment.');
         }
 
-        const shoukakuPlayer = await this.client.shoukaku.joinVoiceChannel({
-            guildId,
-            channelId: voiceChannelId,
-            shardId: guild.shardId,
-            deaf: true,
-        });
+        // Auto-clear any stale/zombie Shoukaku connection before joining
+        if (this.client.shoukaku.connections.has(guildId)) {
+            logger.warn('player', `[${guildId}] Clearing stale voice connection before rejoin`);
+            await this.client.shoukaku.leaveVoiceChannel(guildId).catch(() => undefined);
+            await new Promise((r) => setTimeout(r, 350));
+        }
+
+        let shoukakuPlayer;
+        try {
+            shoukakuPlayer = await this.client.shoukaku.joinVoiceChannel({
+                guildId,
+                channelId: voiceChannelId,
+                shardId: guild.shardId,
+                deaf: true,
+            });
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            if (/existing connection/i.test(msg)) {
+                logger.warn('player', `[${guildId}] Recovering from existing connection error`);
+                await this.client.shoukaku.leaveVoiceChannel(guildId).catch(() => undefined);
+                await new Promise((r) => setTimeout(r, 500));
+                shoukakuPlayer = await this.client.shoukaku.joinVoiceChannel({
+                    guildId,
+                    channelId: voiceChannelId,
+                    shardId: guild.shardId,
+                    deaf: true,
+                });
+            } else {
+                throw err;
+            }
+        }
 
         const settings = this.client.db.getSettings(guildId);
         const gp = new GuildPlayer(this.client, guildId, voiceChannelId, textChannelId, shoukakuPlayer, settings);
@@ -69,6 +94,39 @@ export class PlayerManager {
         await gp.applyAudioState();
         logger.info('player', `[${guildId}] Joined voice channel ${voiceChannelId} via ${node.name}`);
         return gp;
+    }
+
+    /**
+     * Emergency recovery reset: clears stuck player state, zombie Shoukaku voice
+     * connections, and stale voice channel status without touching saved DB data.
+     */
+    async forceReset(guildId: string, fallbackChannelId?: string | null): Promise<void> {
+        const existing = this.map.get(guildId);
+        const vcIds = new Set<string>();
+        if (existing?.voiceChannelId) vcIds.add(existing.voiceChannelId);
+        if (fallbackChannelId) vcIds.add(fallbackChannelId);
+
+        const guild = this.client.guilds.cache.get(guildId);
+        if (guild?.members.me?.voice.channelId) vcIds.add(guild.members.me.voice.channelId);
+
+        if (existing) {
+            await existing.destroy(true, { keepPanel: true }).catch(() => undefined);
+        }
+        this.map.delete(guildId);
+
+        await this.client.shoukaku.leaveVoiceChannel(guildId).catch(() => undefined);
+        this.client.shoukaku.connections.delete(guildId);
+        this.client.shoukaku.players.delete(guildId);
+
+        for (const vcId of vcIds) {
+            await this.client.rest
+                .put(`/channels/${vcId}/voice-status`, { body: { status: '' } })
+                .catch(() => undefined);
+        }
+
+        await this.client.requestChannel.updateChannel(guildId).catch(() => undefined);
+        this.client.dashboard?.broadcastRemoved(guildId);
+        logger.ok('reset', `[${guildId}] Emergency reset completed`);
     }
 
     async restoreTwentyFourSeven(): Promise<void> {

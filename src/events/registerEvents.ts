@@ -336,18 +336,24 @@ export function registerEvents(client: SashaClient): void {
         const player = client.players.get(guildId);
         if (!player) return;
 
-        // Bot itself moved or kicked
+        // Bot itself moved or disconnected
         if (oldState.id === client.user?.id) {
             if (!newState.channelId) {
-                await player.destroy(false);
+                // Confirm after 1.5s so transient drags/region switches don't kill the panel or queue.
+                setTimeout(async () => {
+                    const liveVc = oldState.guild.members.me?.voice.channelId ?? null;
+                    if (liveVc) {
+                        if (liveVc !== player.voiceChannelId) {
+                            await player.handleMovedVoiceChannel(liveVc).catch(() => undefined);
+                        }
+                        return;
+                    }
+                    await player.destroy(true, { keepPanel: true }).catch(() => undefined);
+                }, 1500);
                 return;
             }
             if (oldState.channelId !== newState.channelId) {
-                await player.clearVoiceChannelStatus().catch(() => undefined);
-                player.voiceChannelId = newState.channelId;
-                await player.ensureStageSpeaker();
-                await player.syncVoiceChannelStatus().catch(() => undefined);
-                player.emitDashboardUpdate(true);
+                await player.handleMovedVoiceChannel(newState.channelId).catch(() => undefined);
             }
             return;
         }

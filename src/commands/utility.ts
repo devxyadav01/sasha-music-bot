@@ -58,7 +58,7 @@ const HELP_SECTIONS: Record<string, { title: string; body: string }> = {
     utility: {
         title: 'SETUP & UTILITY',
         body: [
-            '`/join` · `/leave` · `/247` — Voice & 24/7 persistence',
+            '`/join` · `/leave` · `/247` · `/reset` — Voice, 24/7 & emergency recovery',
             '`/setup request-channel` — Dedicated no-command song-request channel',
             '`/setup dj-role|limits|toggle|defaults|blacklist|view|reset`',
             '`/nodes` — Audio node health, load & latency',
@@ -90,8 +90,45 @@ export const utilityCommands: SlashCommand[] = [
                 await interaction.reply({ embeds: [warnEmbed('I am not connected to a voice channel.')], ephemeral: true });
                 return;
             }
-            await player.destroy(true);
+            await player.destroy(true, { keepPanel: true });
             await interaction.reply({ embeds: [successEmbed('Disconnected from the voice channel.', 'DISCONNECTED')] });
+        },
+    },
+    {
+        category: 'Utility',
+        data: new SlashCommandBuilder()
+            .setName('reset')
+            .setDescription('Emergency reset — clears stuck connections, errors, and stale VC status without deleting data'),
+        async execute(client, interaction) {
+            if (!interaction.guild) return;
+            const member = interaction.member as import('discord.js').GuildMember;
+            const activePlayer = client.players.get(interaction.guild.id);
+            const hasPerm =
+                !activePlayer ||
+                member.permissions.has(PermissionFlagsBits.ManageGuild) ||
+                member.permissions.has(PermissionFlagsBits.Administrator) ||
+                (client.db.getSettings(interaction.guild.id).djRoleId
+                    ? member.roles.cache.has(client.db.getSettings(interaction.guild.id).djRoleId!)
+                    : true);
+
+            if (!hasPerm) {
+                await interaction.reply({
+                    embeds: [warnEmbed('Only a DJ or server manager can reset an active session.')],
+                    ephemeral: true,
+                });
+                return;
+            }
+
+            await interaction.deferReply({ ephemeral: true });
+            await client.players.forceReset(interaction.guild.id, member.voice.channelId);
+            await interaction.editReply({
+                embeds: [
+                    successEmbed(
+                        'Voice connection, player state, and channel status have been reset.\nYour playlists, Liked Songs, and server settings remain untouched.',
+                        'RESET COMPLETE'
+                    ),
+                ],
+            });
         },
     },
     {

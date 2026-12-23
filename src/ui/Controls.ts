@@ -25,13 +25,12 @@ export const CONTROLLER_IDS = {
 } as const;
 
 /**
- * Clean, symmetrical 4-row studio controller using crisp text labels
- * (renders identically on Windows, macOS, Linux, iOS, and Android):
+ * Bold, highlighted, symmetrical 4-row studio controller:
  *
- *   Row 1: [ Prev ] [ Pause/Play ] [ Skip ] [ Shuffle ] [ Loop ]
- *   Row 2: [ Vol - ] [ Vol + ] [ Save ] [ Lyrics ] [ Stop ]
- *   Row 3: [ Audio Preset — Studio Pure                         ▾ ]
- *   Row 4: [ Quick Actions — Queue, Autoplay, Replay…           ▾ ]
+ *   Row 1: [ « Previous ] [  Pause  ] [  Next »  ] [ Shuffle ] [   Loop   ]
+ *   Row 2: [   Vol  −   ] [  Vol  + ] [   Save   ] [  Lyrics ] [   Stop   ]
+ *   Row 3: [ Audio Preset — Studio Pure                                  ▾ ]
+ *   Row 4: [ Quick Actions — Queue, Autoplay, Replay…                    ▾ ]
  */
 export function buildControllerComponents(
     player?: GuildPlayer | null,
@@ -39,6 +38,7 @@ export function buildControllerComponents(
 ): ActionRowBuilder<ButtonBuilder | StringSelectMenuBuilder>[] {
     const disabled = !player?.current;
     const isPaused = Boolean(player?.paused);
+    const hasNext = Boolean(player && player.queue.length > 0);
     const loop = player?.loop ?? 'off';
     const autoplay = Boolean(player?.autoplay);
     const fairQueue = Boolean(player?.fairQueue);
@@ -48,27 +48,27 @@ export function buildControllerComponents(
     const row1 = new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.prev)
-            .setLabel('Prev')
+            .setLabel('«  Previous')
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.toggle)
-            .setLabel(isPaused ? 'Play' : 'Pause')
+            .setLabel(isPaused ? 'Play Track' : 'Pause Track')
             .setStyle(isPaused ? ButtonStyle.Success : ButtonStyle.Primary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.next)
-            .setLabel('Skip')
-            .setStyle(ButtonStyle.Secondary)
+            .setLabel('Next  »')
+            .setStyle(hasNext ? ButtonStyle.Primary : ButtonStyle.Secondary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.shuffle)
             .setLabel('Shuffle')
-            .setStyle(ButtonStyle.Secondary)
+            .setStyle(player && player.queue.length >= 2 ? ButtonStyle.Primary : ButtonStyle.Secondary)
             .setDisabled(!player || player.queue.length < 2),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.loop)
-            .setLabel(loop === 'track' ? 'Loop: 1' : loop === 'queue' ? 'Loop: All' : 'Loop')
+            .setLabel(loop === 'track' ? 'Loop: One' : loop === 'queue' ? 'Loop: All' : 'Loop: Off')
             .setStyle(loop === 'off' ? ButtonStyle.Secondary : ButtonStyle.Success)
             .setDisabled(disabled)
     );
@@ -76,34 +76,34 @@ export function buildControllerComponents(
     const row2 = new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.volDown)
-            .setLabel('Vol -')
+            .setLabel('Volume  −')
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.volUp)
-            .setLabel('Vol +')
+            .setLabel('Volume  +')
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.like)
-            .setLabel(liked ? 'Saved' : 'Save')
-            .setStyle(liked ? ButtonStyle.Success : ButtonStyle.Secondary)
+            .setLabel(liked ? 'Saved' : 'Save Track')
+            .setStyle(liked ? ButtonStyle.Success : ButtonStyle.Primary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.lyrics)
-            .setLabel('Lyrics')
-            .setStyle(ButtonStyle.Secondary)
+            .setLabel('Live Lyrics')
+            .setStyle(ButtonStyle.Primary)
             .setDisabled(disabled),
         new ButtonBuilder()
             .setCustomId(CONTROLLER_IDS.stop)
-            .setLabel('Stop')
+            .setLabel('Stop Audio')
             .setStyle(ButtonStyle.Danger)
             .setDisabled(!player?.connected)
     );
 
     const filterMenu = new StringSelectMenuBuilder()
         .setCustomId(CONTROLLER_IDS.filterSelect)
-        .setPlaceholder(`Audio Preset — ${presetLabel}`)
+        .setPlaceholder(`Audio Preset  —  ${presetLabel}`)
         .setDisabled(disabled)
         .addOptions(
             FILTER_LIST.slice(0, 15).map((f) => ({
@@ -116,7 +116,7 @@ export function buildControllerComponents(
 
     const actionMenu = new StringSelectMenuBuilder()
         .setCustomId(CONTROLLER_IDS.actionSelect)
-        .setPlaceholder('Quick Actions — Queue, Autoplay, Replay…')
+        .setPlaceholder('Quick Actions  —  Queue, Autoplay, Replay…')
         .setDisabled(!player)
         .addOptions([
             {
