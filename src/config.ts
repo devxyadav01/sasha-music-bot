@@ -15,7 +15,19 @@ function parseNodes(raw: string | undefined): NodeOption[] {
             },
         ];
     }
-    const parsed = JSON.parse(raw) as unknown;
+    let normalized = raw.trim();
+    // Strip wrapping single or double quotes added by some hosting panels
+    if (
+        (normalized.startsWith('"') && normalized.endsWith('"')) ||
+        (normalized.startsWith("'") && normalized.endsWith("'"))
+    ) {
+        normalized = normalized.slice(1, -1).trim();
+    }
+    // Unescape \" produced by panels like VisiHost when saving JSON into .env
+    if (normalized.includes('\\"')) {
+        normalized = normalized.replace(/\\"/g, '"');
+    }
+    const parsed = JSON.parse(normalized) as unknown;
     if (!Array.isArray(parsed) || parsed.length === 0) {
         throw new Error('LAVALINK_NODES must be a non-empty JSON array.');
     }
