@@ -413,14 +413,13 @@ export const utilityCommands: SlashCommand[] = [
                 ephemeral: true,
             });
             const rtt = sent.createdTimestamp - interaction.createdTimestamp;
-            const dash = config.dashboard.enabled ? 'online' : 'off';
             const embed = infoEmbed(divider(), 'STATUS').addFields(
                 { name: 'Gateway', value: `\`${client.ws.ping} ms\``, inline: true },
                 { name: 'Round-Trip', value: `\`${rtt} ms\``, inline: true },
                 { name: 'Players', value: `\`${client.players.all().length}\``, inline: true },
                 { name: 'Nodes', value: `\`${client.shoukaku.nodes.size}\``, inline: true },
-                { name: 'Audio Path', value: '`studio pure`', inline: true },
-                { name: 'Dashboard', value: `\`${dash}\``, inline: true }
+                { name: 'Audio Path', value: '`Studio Pure`', inline: true },
+                { name: 'Version', value: '`v2.0.0`', inline: true }
             );
             await interaction.editReply({ embeds: [embed] });
         },

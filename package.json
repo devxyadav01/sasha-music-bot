@@ -1,6 +1,6 @@
 {
   "name": "sasha-music-bot",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Sasha — Aesthetic, high-precision Discord music bot with Lavalink v4, live synced lyrics, DSP filters, playlists, analytics, and a real-time web dashboard.",
   "main": "dist/index.js",
   "scripts": {
